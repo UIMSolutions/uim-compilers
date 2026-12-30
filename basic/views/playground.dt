@@ -1,0 +1,41 @@
+extends layout
+
+block title
+  - const page = "playground";
+  title Playground – UIM BASIC
+
+block content
+  //- The text has to follow its tag directly, otherwise Diet adds indentation to it.
+  //- Browsers drop the first newline of a textarea.
+  form
+    .row.row-cards
+      .col-lg-7
+        .card
+          .card-header
+            label.card-title(for="source") Program
+            .card-actions
+              span.htmx-indicator.spinner-border.spinner-border-sm.me-2(id="busy", role="status", aria-label="Working")
+              button.btn.me-2(type="button", hx-post="/ui/compile", hx-include="closest form", hx-target="#result", hx-indicator="#busy") Show bytecode
+              button.btn.btn-primary(id="run", type="button", hx-post="/ui/run", hx-include="closest form", hx-target="#result", hx-indicator="#busy", hx-sync="closest form:replace", title="Ctrl+Enter") Run
+          .card-body
+            textarea.form-control.basic-code(id="source", name="source", spellcheck="false", autocapitalize="off", autocomplete="off")= "\n" ~ program.source
+          .card-footer
+            .row.g-2
+              .col-sm-4
+                label.form-label(for="id") Id
+                input.form-control(id="id", name="id", value="#{program.id}", maxlength="64", pattern="[a-z0-9][a-z0-9_\\-]*", placeholder="my-program")
+              .col-sm
+                label.form-label(for="title") Title
+                input.form-control(id="title", name="title", value="#{program.title}", maxlength="120")
+              .col-auto.align-self-end
+                button.btn(type="button", hx-post="/ui/programs", hx-include="closest form", hx-target="#saved") Save
+            .mt-3(id="saved", aria-live="polite")
+      .col-lg-5
+        .card.mb-3
+          .card-header
+            label.card-title(for="input") Input
+            .card-subtitle.ms-2 One line per INPUT
+          .card-body
+            textarea.form-control.basic-code(id="input", name="input", rows="3", spellcheck="false")= "\n" ~ input
+        div(id="result", aria-live="polite")
+          .text-secondary Run the program to see its output here.

@@ -1,0 +1,7 @@
+the    #### 4
+dog    ## 2
+fox    ## 2
+and    # 1
+brown  # 1
+Word lengths: [3, 4, 5, 6]
+Longest: sleeps

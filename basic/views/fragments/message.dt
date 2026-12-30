@@ -1,0 +1,1 @@
+.alert.mb-0(class="alert-#{color}", role="alert")= message

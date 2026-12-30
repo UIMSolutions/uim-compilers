@@ -1,0 +1,7 @@
+include fragments/diagnostics
+- if (result.succeeded)
+  .card
+    .card-header
+      h2.card-title Bytecode
+    .card-body
+      pre.basic-output.basic-code= result.listing

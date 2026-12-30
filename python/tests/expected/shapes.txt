@@ -1,0 +1,5 @@
+Circle        7.07
+Square        9.00
+Rectangle    10.00
+Total 26.069
+Failed: NotImplementedError

@@ -6,8 +6,8 @@ copyright "Copyright © 2018-2026, Ozan Nurettin Süel"
 license "Apache-2.0"
 
 // External dependencies
-dependency "uim-framework:compiler" version="~>26.1.1" path="../uim-framework"
-
+dependency "uim-foundation" version="~>0.3.0"  
+dependency "uim-framework" version="~>26.12.4"
 // uim dependencies
 dependency "uim.compilers:python" version="*"
 dependency "uim.compilers:php" version="*"

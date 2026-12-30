@@ -1,0 +1,6 @@
+Apple    is a fruit
+Carrot   is a vegetable
+Pear     is a fruit
+Leek     is a vegetable
+Plum     is a fruit
+Kale     is a vegetable

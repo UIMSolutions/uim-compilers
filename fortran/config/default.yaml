@@ -1,0 +1,31 @@
+# Defaults of the server and the command line.
+# Environment variables have priority, see README.md for their names.
+
+server:
+  host: "127.0.0.1"
+  port: 8080
+  # HTTPS is enabled when both files are set
+  tlsCertificate: ""
+  tlsKey: ""
+
+security:
+  # Set the secret with FORTRAN_JWT_SECRET, never in this file.
+  # Without one, the server only listens on local addresses.
+  allowAnonymous: false
+
+storage:
+  # filesystem or memory
+  type: filesystem
+  path: "data/programs"
+
+# Limits of a single program run
+limits:
+  steps: 50000000
+  seconds: 10
+  outputBytes: 1048576
+  cells: 2000000
+  concurrentRuns: 8
+
+logging:
+  # debug, info, warn or error
+  level: info

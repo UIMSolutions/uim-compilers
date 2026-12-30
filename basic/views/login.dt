@@ -1,0 +1,19 @@
+extends layout
+
+block title
+  - const page = "";
+  title Sign in – UIM BASIC
+
+block content
+  .container-tight
+    form.card(method="post", action="/login")
+      .card-body
+        h1.card-title Sign in
+        - if (error.length)
+          .alert.alert-danger(role="alert")= error
+        label.form-label(for="token") Access token
+        input.form-control(id="token", name="token", type="password", required, autofocus, autocomplete="current-password")
+        .form-hint Create one with 
+          code uim-basic token &lt;name&gt;
+      .card-footer.text-end
+        button.btn.btn-primary(type="submit") Sign in
