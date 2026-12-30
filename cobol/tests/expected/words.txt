@@ -1,0 +1,9 @@
+Letter o: 04
+Long word: Quick     
+Long word: Brown     
+Short word: Fox       
+Long word: Jumps     
+Short word: Over      
+Short word: Lazy      
+Short word: Dog       
+The-Quick-Brown-Fox-Jumps-Over-The-Lazy-Dog-

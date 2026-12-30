@@ -1,0 +1,16 @@
+include fragments/diagnostics
+- if (result.status != "compileError")
+  - import std.format : format;
+  .card
+    .card-header
+      h2.card-title Output
+      .card-actions.text-secondary #{format("%,d", result.steps)} steps, #{format("%.1f", result.milliseconds)} ms
+    .card-body
+      - if (result.error.length)
+        .alert.alert-danger(role="alert")
+          button.cobol-line.me-2(type="button", data-line="#{result.errorLine}") Line #{result.errorLine}
+          |= result.error
+      - if (result.output.length)
+        pre.cobol-output.cobol-code= result.output
+      - else
+        .text-secondary The program printed nothing.

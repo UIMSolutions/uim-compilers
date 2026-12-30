@@ -1,0 +1,34 @@
+extends layout
+
+block title
+  - const page = "programs";
+  title Programs – UIM COBOL
+
+block content
+  .card
+    .card-header
+      h1.card-title Programs
+      .card-actions
+        a.btn.btn-primary(href="/") New program
+    - if (programs.length == 0)
+      .card-body.text-secondary No programs yet. Write one in the playground and save it.
+    - else
+      .table-responsive
+        table.table.table-vcenter.card-table
+          thead
+            tr
+              th Title
+              th Id
+              th Revision
+              th Changed
+              th.w-1
+          tbody
+            - foreach (program; programs)
+              tr
+                td
+                  a(href="/?program=#{program.id}")= program.title
+                td.text-secondary= program.id
+                td.text-secondary= program.revision
+                td.text-secondary= program.updatedAt
+                td
+                  button.btn.btn-sm.btn-outline-danger(type="button", hx-delete="/ui/programs/#{program.id}", hx-confirm="Delete #{program.title}?", hx-target="closest tr", hx-swap="outerHTML", aria-label="Delete #{program.title}") Delete

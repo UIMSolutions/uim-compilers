@@ -1,0 +1,10 @@
+- if (result.diagnostics.length)
+  .card.mb-3
+    .card-header
+      h2.card-title Messages
+    ul.list-group.list-group-flush
+      - foreach (item; result.diagnostics)
+        li.list-group-item
+          span.badge.me-2(class="#{item.severity == \"error\" ? \"bg-red-lt\" : \"bg-yellow-lt\"}")= item.severity
+          button.cobol-line.me-2(type="button", data-line="#{item.line}") Line #{item.line}
+          |= item.message

@@ -1,0 +1,6 @@
+Encoded:  SGVsbG8sIEQh                            
+Decoded:  Hello, D!           
+Checksum: 39dfde7b
+Distance:   5.00
+GCD:      6
+This is not Base64

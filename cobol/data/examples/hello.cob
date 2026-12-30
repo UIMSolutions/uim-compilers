@@ -1,0 +1,11 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HELLO.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 USER-NAME   PIC X(20).
+
+       PROCEDURE DIVISION.
+           DISPLAY "What is your name? " WITH NO ADVANCING.
+           ACCEPT USER-NAME.
+           DISPLAY "Hello, " FUNCTION TRIM(USER-NAME) "!".
+           STOP RUN.
