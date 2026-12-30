@@ -15,7 +15,8 @@ struct LibraryClass {
 // The library is written in Java and compiled together with every program, but only
 // the parts that are in use. See the directory `library`.
 private immutable string[] sources = [
-  import("lang.java"), import("util.java"), import("function.java"), import("stream.java"), import("io.java")
+  import("lang.java"), import("util.java"), import("function.java"), import("stream.java"), import("io.java"),
+  import("dlang.java")
 ];
 
 private LibraryClass[string] index;
@@ -24,7 +25,9 @@ private LibraryClass[string] index;
 const(LibraryClass)* findLibraryClass(string name) {
   if (index.length == 0) {
     foreach (source; sources) {
-      addClasses(source);
+      foreach (className, item; splitClasses(source)) {
+        index[className] = item;
+      }
     }
   }
   return name in index;
@@ -33,13 +36,14 @@ const(LibraryClass)* findLibraryClass(string name) {
 /// Whether the library has classes in this package.
 bool isLibraryPackage(string name) {
   switch (name) {
-    case "java.lang", "java.util", "java.util.function", "java.util.stream", "java.io": return true;
+    case "java.lang", "java.util", "java.util.function", "java.util.stream", "java.io", "dlang": return true;
     default: return false;
   }
 }
 
 /// Splits a source file at its top-level classes.
-private void addClasses(string source) {
+package LibraryClass[string] splitClasses(string source) {
+  LibraryClass[string] result;
   auto diagnostics = new DiagnosticBag;
   auto tokens = Lexer(source, diagnostics).tokenize();
   assert(!diagnostics.hasErrors, "The library has lexical errors");
@@ -59,7 +63,7 @@ private void addClasses(string source) {
       depth++;
     } else if (token.isOperator("}")) {
       if (--depth == 0) {
-        index[name] = LibraryClass(packageName, tokens[start .. position + 1] ~ tokens[$ - 1]);
+        result[name] = LibraryClass(packageName, tokens[start .. position + 1] ~ tokens[$ - 1]);
         start = position + 1;
         name = null;
       }
@@ -67,6 +71,7 @@ private void addClasses(string source) {
       name = tokens[position + 1].text;
     }
   }
+  return result;
 }
 
 /// Names of all top-level classes.

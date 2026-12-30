@@ -54,6 +54,7 @@ final class RuntimeClass {
   bool isInterface;
   bool isThrowable;
   bool isTextBuilder;
+  bool isForeign;         /// Stands for a class or struct written in D
   bool isLibrary;
   int fieldCount;
   int initializer = -1;   /// Method number

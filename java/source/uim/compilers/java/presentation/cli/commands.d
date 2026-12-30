@@ -24,6 +24,7 @@ Commands:
   run <file>        Run a program
   check <file>      Report errors and warnings
   disasm <file>     Show the compiled bytecode
+  dlang [class]     List the classes written in D, or the methods of one
   list              List the stored programs
   show <id>         Print a stored program
   save <id> <file>  Store a program
@@ -33,7 +34,7 @@ Commands:
 Options:";
 
 /// Run the command line application. Returns the exit code of the process.
-int runCommand(string[] arguments) {
+int runCommand(string[] arguments, DLibrary library = createPhobosLibrary) {
   string configuration;
   ulong maxSteps;
   uint tokenHours = 24;
@@ -61,13 +62,23 @@ int runCommand(string[] arguments) {
     switch (command) {
       case "run":
         expect(1);
-        return runFile(operands[0], maxSteps);
+        return runFile(operands[0], maxSteps, library);
       case "check":
         expect(1);
-        return checkFile(operands[0], false);
+        return checkFile(operands[0], false, library);
       case "disasm":
         expect(1);
-        return checkFile(operands[0], true);
+        return checkFile(operands[0], true, library);
+      case "dlang":
+        if (operands.length == 0) {
+          writefln("%-(%s\n%)", library.classNames);
+          return ExitCode.success;
+        }
+        expect(1);
+        const signatures = library.signaturesOf(operands[0]);
+        enforce!ValidationException(signatures.length, "Unknown class '" ~ operands[0] ~ "'");
+        writefln("%-(%s\n%)", signatures);
+        return ExitCode.success;
       case "list":
         expect(0);
         foreach (program; container.programs.list) {
@@ -106,7 +117,7 @@ int runCommand(string[] arguments) {
   return ExitCode.usage;
 }
 
-private int runFile(string file, ulong maxSteps) {
+private int runFile(string file, ulong maxSteps, DLibrary library) {
   // Local programs are trusted with time and output, but not with all of the memory.
   ExecutionLimits limits;
   limits.maxSteps = maxSteps ? maxSteps : ulong.max;
@@ -114,7 +125,7 @@ private int runFile(string file, ulong maxSteps) {
   limits.maxTextLength = 100_000_000;
   limits.maxCells = 100_000_000;
 
-  const result = new RunProgram(new SystemClock).run(readText(file), new TerminalConsole, limits);
+  const result = new RunProgram(new SystemClock, library).run(readText(file), new TerminalConsole, limits);
   printDiagnostics(file, result.diagnostics);
   if (result.error.length) {
     stderr.writefln("%s:%s: runtime error: %s", file, result.errorLine, result.error);
@@ -123,8 +134,8 @@ private int runFile(string file, ulong maxSteps) {
   return result.status == "compileError" ? ExitCode.compileError : ExitCode.success;
 }
 
-private int checkFile(string file, bool withListing) {
-  const result = new CompileProgram().compile(readText(file));
+private int checkFile(string file, bool withListing, DLibrary library) {
+  const result = new CompileProgram(library).compile(readText(file));
   printDiagnostics(file, result.diagnostics);
   if (withListing) {
     write(result.listing);

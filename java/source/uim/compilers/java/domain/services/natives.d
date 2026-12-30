@@ -6,6 +6,7 @@ import std.format : format;
 import std.uni : isAlpha, isLower, isNumber, isSpace, isUpper, toLower, toUpper;
 import uim.compilers.java.domain.enumerations;
 import uim.compilers.java.domain.exceptions;
+import uim.compilers.java.domain.services.dconversion;
 import uim.compilers.java.domain.services.patterns;
 import uim.compilers.java.domain.services.formatter;
 import uim.compilers.java.domain.services.texts;
@@ -17,21 +18,38 @@ import uim.compilers.java.domain.types;
 /// Implementation of a library method with the modifier `native`. The first argument is `this`, except for static ones.
 alias Native = Value function(VirtualMachine machine, Value[] arguments) @safe;
 
-/// Returns null for unknown names, which have the form "Class.method".
+/// Returns null for unknown names, which belong to D libraries. They have the form "Class.method".
 Native findNative(string name) {
   static Native[string] table;
   if (table is null) {
     table = createTable();
   }
   auto result = name in table;
-  assert(result !is null, "Missing native method " ~ name);
-  return *result;
+  return result is null ? null : *result;
+}
+
+private DTarget targetOf(Value value) {
+  auto instance = cast(DInstance) value.object;
+  return instance is null ? null : instance.target;
 }
 
 private Native[string] createTable() {
   Native[string] table = [
     "Object.getClass": (machine, arguments) => machine.classObject(arguments[0].object.type),
     "Object.hashCode": (machine, arguments) => number(machine.identityOf(arguments[0].object)),
+    "DObject.toString": (machine, arguments) {
+      auto target = targetOf(arguments[0]);
+      return machine.text(target is null ? "null"w : guarded(machine, () => target.text.to!wstring));
+    },
+    "DObject.equals": (machine, arguments) {
+      auto target = targetOf(arguments[0]);
+      auto other = targetOf(arguments[1]);
+      return boolean(target !is null && other !is null && guarded(machine, () => target.equals(other)));
+    },
+    "DObject.hashCode": (machine, arguments) {
+      auto target = targetOf(arguments[0]);
+      return number(target is null ? 0 : guarded(machine, () => target.hash));
+    },
     "Class.getName": (machine, arguments) => machine.text(represented(arguments[0]).qualifiedName.to!wstring),
     "Class.getSimpleName": (machine, arguments) => machine.text(represented(arguments[0]).name.to!wstring),
     "Class.isInstance": (machine, arguments) => boolean(arguments[1].object !is null

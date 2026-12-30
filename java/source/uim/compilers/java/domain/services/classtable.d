@@ -5,6 +5,7 @@ import std.array : join;
 import std.conv : to;
 import uim.compilers.java.domain.enumerations;
 import uim.compilers.java.domain.services.lexer;
+import uim.compilers.java.domain.services.dlibrary;
 import uim.compilers.java.domain.services.library;
 import uim.compilers.java.domain.services.parser;
 import uim.compilers.java.domain.services.typesystem;
@@ -24,6 +25,7 @@ final class ClassTable : IClassSource {
   private int[string] _localClasses; /// Number of local classes with the same name in a class
   private DiagnosticBag _diagnostics;
   private SourceTree _tree;
+  private DLibrary _foreign;
   private ClassSymbol[string] _classes;        /// Top-level classes of the program
   private ClassSymbol[string] _libraryClasses;
   private bool[string] _imported;              /// Names of imported library classes
@@ -31,11 +33,31 @@ final class ClassTable : IClassSource {
   ClassSymbol[] all;                           /// Every declared class, surrounding ones first
   TypeSystem types;
 
-  this(SourceTree tree, DiagnosticBag diagnostics) {
+  /// The D library is optional.
+  this(SourceTree tree, DiagnosticBag diagnostics, DLibrary foreign = null) {
+    _foreign = foreign;
     _tree = tree;
     _diagnostics = diagnostics;
     types = new TypeSystem(this);
     _importedPackages["java.lang"] = true;
+  }
+
+  private const(LibraryClass)* findEntry(string name) {
+    if (_foreign !is null) {
+      if (auto result = _foreign.find(name)) {
+        return result;
+      }
+    }
+    return findLibraryClass(name);
+  }
+
+  private bool isKnownPackage(string name) {
+    return isLibraryPackage(name) || (_foreign !is null && _foreign.hasPackage(name));
+  }
+
+  /// Whether qualified names can start with this name.
+  bool isPackageRoot(string name) {
+    return name == "java" || name == "dlang" || (_foreign !is null && _foreign.hasPackageRoot(name));
   }
 
   /// Create the symbols of the program.
@@ -59,7 +81,7 @@ final class ClassTable : IClassSource {
     }
     if (node.isWildcard) {
       const name = node.names.join(".");
-      if (!isLibraryPackage(name)) {
+      if (!isKnownPackage(name)) {
         _diagnostics.error(node.position, "The package '" ~ name ~ "' is not supported");
       }
       _importedPackages[name] = true;
@@ -71,7 +93,7 @@ final class ClassTable : IClassSource {
       _imported["Map.Entry"] = true;
       return;
     }
-    auto known = findLibraryClass(name);
+    auto known = findEntry(name);
     if (known is null || known.packageName != packageName) {
       _diagnostics.error(node.position, "The class '" ~ node.names.join(".") ~ "' is not supported");
       return;
@@ -164,7 +186,7 @@ final class ClassTable : IClassSource {
     if (auto known = name in _libraryClasses) {
       return *known;
     }
-    auto entry = findLibraryClass(name);
+    auto entry = findEntry(name);
     if (entry is null) {
       return null;
     }
@@ -207,7 +229,7 @@ final class ClassTable : IClassSource {
         return findMemberClass(library("Map"), name);
       }
     }
-    auto entry = findLibraryClass(name);
+    auto entry = findEntry(name);
     if (entry is null || (!isLibrary && name !in _imported && entry.packageName !in _importedPackages)) {
       return null;
     }
@@ -277,8 +299,8 @@ final class ClassTable : IClassSource {
     ClassSymbol symbol;
     foreach_reverse (length; 1 .. names.length) {
       const packageName = names[0 .. length].join(".");
-      if (isLibraryPackage(packageName)) {
-        auto entry = findLibraryClass(names[length]);
+      if (isKnownPackage(packageName)) {
+        auto entry = findEntry(names[length]);
         if (entry !is null && entry.packageName == packageName) {
           symbol = findLibrary(names[length]);
           names = names[length .. $];
@@ -327,7 +349,7 @@ final class ClassTable : IClassSource {
 
   /// Explains why a class cannot be used.
   string unknownClass(string name, TypeScope place) {
-    auto entry = findLibraryClass(name);
+    auto entry = findEntry(name);
     if (entry !is null && entry.packageName != "java.lang" && (findLibrary(name).modifiers & Modifier.public_)) {
       return "Unknown class '" ~ name ~ "', add 'import " ~ entry.packageName ~ "." ~ name ~ ";'";
     }

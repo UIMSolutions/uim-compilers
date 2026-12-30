@@ -6,6 +6,8 @@ import uim.compilers.java.domain.enumerations;
 import uim.compilers.java.domain.exceptions;
 import arithmetic = uim.compilers.java.domain.services.arithmetic;
 import uim.compilers.java.domain.services.arithmetic;
+import uim.compilers.java.domain.services.dconversion : DInstance;
+import uim.compilers.java.domain.services.dlibrary;
 import uim.compilers.java.domain.services.natives;
 import uim.compilers.java.domain.services.texts;
 import uim.compilers.java.domain.types;
@@ -18,6 +20,7 @@ struct MachineHost {
   bool delegate(out string line) @safe readLine; /// Returns false at the end of the input
   double delegate() @safe secondsSinceEpoch;
   void delegate() @safe checkpoint; /// Called regularly, may throw to abort the program
+  DLibrary library;                 /// The same one that compiled the program, or null
 }
 
 /// Carries a Java exception from native code to the handlers of the program.
@@ -63,6 +66,8 @@ final class VirtualMachine {
   private Bytecode _program;
   private ExecutionLimits _limits;
   private MachineHost _host;
+  private DCall[size_t] _calls; /// Methods that are written in D
+  private size_t _currentNative;
   private Native[] _natives;   /// For every method, null without native implementation
 
   private Value[] _stack;      /// Locals and operands of all frames
@@ -111,7 +116,12 @@ final class VirtualMachine {
         _initialized[i] = type.initializer < 0 && (type.superclass < 0 || type.isInterface || _initialized[type.superclass]);
       }
       foreach (code; _program.methods) {
-        _natives ~= code.native.length ? findNative(code.native) : null;
+        auto native = code.native.length ? findNative(code.native) : null;
+        if (native is null && code.native.length) {
+          _calls[_natives.length] = findCall(code.native);
+          native = &callForeign;
+        }
+        _natives ~= native;
       }
       _stack.length = 1024;
       scheduleCheckpoint();
@@ -132,6 +142,17 @@ final class VirtualMachine {
       }
       throw error;
     }
+  }
+
+  private DCall findCall(string name) {
+    if (_host.library is null) {
+      throw new ValidationException("The program needs a D library: " ~ name);
+    }
+    return _host.library.findCall(name);
+  }
+
+  private static Value callForeign(VirtualMachine machine, Value[] arguments) {
+    return machine._calls[machine._currentNative](machine, arguments);
   }
 
   /// The class String[].
@@ -910,7 +931,8 @@ final class VirtualMachine {
             break;
           }
           allocate(3 + type.fieldCount);
-          slots[top++] = Value.of(type.isTextBuilder ? new TextBuilderObject(type) : new HeapObject(type, type.fieldCount));
+          slots[top++] = Value.of(type.isTextBuilder ? new TextBuilderObject(type)
+            : type.isForeign ? new DInstance(type) : new HeapObject(type, type.fieldCount));
           break;
         }
         case Opcode.box:
@@ -969,6 +991,7 @@ final class VirtualMachine {
           save(address, top);
           if (auto native = _natives[number]) {
             top -= count;
+            _currentNative = number;
             auto result = native(this, slots[top .. top + count]);
             if (target.returnsValue) {
               slots[top++] = result;

@@ -6,6 +6,7 @@ public {
   import uim.compilers.java.domain.services.codegenerator;
   import uim.compilers.java.domain.services.compiler;
   import uim.compilers.java.domain.services.disassembler;
+  import uim.compilers.java.domain.services.dlibrary;
   import uim.compilers.java.domain.services.flowanalyzer;
   import uim.compilers.java.domain.services.lexer;
   import uim.compilers.java.domain.services.library;

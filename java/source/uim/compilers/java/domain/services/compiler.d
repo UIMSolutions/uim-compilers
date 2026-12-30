@@ -5,6 +5,7 @@ import std.string : startsWith;
 import uim.compilers.java.domain.services.analyzer;
 import uim.compilers.java.domain.services.classtable;
 import uim.compilers.java.domain.services.codegenerator;
+import uim.compilers.java.domain.services.dlibrary;
 import uim.compilers.java.domain.services.lexer;
 import uim.compilers.java.domain.services.parser;
 import uim.compilers.java.domain.types;
@@ -18,8 +19,8 @@ struct Compilation {
   Bytecode bytecode;
 }
 
-/// Compile Java source text, which has to be valid UTF-8.
-Compilation compileJava(string source) {
+/// Compile Java source text, which has to be valid UTF-8. The program can use the classes of the D library.
+Compilation compileJava(string source, DLibrary library = null) {
   if (source.startsWith("\uFEFF")) {
     source = source["\uFEFF".length .. $];
   }
@@ -32,7 +33,7 @@ Compilation compileJava(string source) {
     auto tree = Parser(tokens, diagnostics).parse();
     // Analyzing an incomplete tree would only report follow-up errors
     if (!diagnostics.hasErrors) {
-      auto table = new ClassTable(tree, diagnostics);
+      auto table = new ClassTable(tree, diagnostics, library);
       auto program = new Analyzer(tree, table, diagnostics).analyze();
       result.succeeded = !diagnostics.hasErrors;
       if (result.succeeded) {

@@ -50,6 +50,8 @@ configuration "cli" {
 	targetType "executable"
 	targetName "uim-java"
 	mainSourceFile "source/app.d"
+	sourcePaths "source" "extensions"
+	importPaths "source" "extensions"
 	versions "JavaApp" "JavaCli"
 	dependency "uim-foundation:yaml" version="~>0.2.0"
 }
@@ -59,6 +61,8 @@ configuration "server" {
 	targetType "executable"
 	targetName "uim-java-server"
 	mainSourceFile "source/app.d"
+	sourcePaths "source" "extensions"
+	importPaths "source" "extensions"
 	versions "JavaApp" "JavaServer"
 	stringImportPaths "views"
 	dependency "uim-foundation:yaml" version="~>0.2.0"

@@ -17,14 +17,17 @@ import uim.compilers.java.ports.usecases;
 /// Compiles a program and runs it in the sandbox.
 final class RunProgram : IRunProgram {
   private IClock _clock;
+  private DLibrary _library;
 
-  this(IClock clock) {
+  /// The library with D code is optional.
+  this(IClock clock, DLibrary library = null) {
     _clock = clock;
+    _library = library;
   }
 
   RunResult run(string source, IConsole console, ExecutionLimits limits, void delegate() @safe checkpoint = null) {
     Program.validateSource(source);
-    auto compilation = compileJava(source);
+    auto compilation = compileJava(source, _library);
     RunResult result;
     result.diagnostics = compilation.diagnostics.toDtos;
     if (!compilation.succeeded) {
@@ -37,6 +40,7 @@ final class RunProgram : IRunProgram {
     host.readLine = &console.readLine;
     host.secondsSinceEpoch = &secondsSinceEpoch;
     host.checkpoint = checkpoint;
+    host.library = _library;
     auto machine = new VirtualMachine(compilation.bytecode, limits, host);
     const start = MonoTime.currTime;
     ExecutionStatus status;

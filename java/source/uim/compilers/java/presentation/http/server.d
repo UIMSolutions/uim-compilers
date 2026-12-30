@@ -19,7 +19,7 @@ import uim.compilers.java.presentation.rest;
 import uim.compilers.java.presentation.web;
 
 /// Run the server until it is terminated. Returns the exit code of the process.
-int serve(string[] arguments) {
+int serve(string[] arguments, DLibrary library = createPhobosLibrary) {
   string configuration;
   Container container;
   try {
@@ -29,7 +29,7 @@ int serve(string[] arguments) {
       defaultGetoptPrinter("Usage: uim-java-server [options]", options.options);
       return 0;
     }
-    container = new Container(loadSettings(configuration, environment.toAA));
+    container = new Container(loadSettings(configuration, environment.toAA), new SystemClock, library);
   } catch (GetOptException error) {
     stderr.writeln(error.msg);
     return 64;

@@ -1,6 +1,6 @@
 module uim.compilers.java.domain.services.analyzer;
 
-import std.algorithm : canFind;
+import std.algorithm : canFind, startsWith;
 import std.conv : to;
 import uim.compilers.java.domain.enumerations;
 import arithmetic = uim.compilers.java.domain.services.arithmetic;
@@ -171,6 +171,10 @@ final class Analyzer {
       return;
     }
     symbol.isUsed = true;
+    if (symbol.isLibrary && symbol.packageName != "dlang" && !symbol.packageName.startsWith("java.") || symbol.name == "DObject") {
+      // D code can throw it
+      use(_table.library("DException"));
+    }
     _table.completeMembers(symbol);
     if (symbol.superclass !is null) {
       use(symbol.superclass.symbol);
@@ -1546,7 +1550,7 @@ final class Analyzer {
         if (!isVariable(names[0])) {
           auto symbol = _table.find(names[0], place);
           bool isPackage;
-          if (symbol is null && names[0] == "java") {
+          if (symbol is null && _table.isPackageRoot(names[0])) {
             auto node = new TypeNode;
             node.position = target.position;
             node.kind = TypeKind.class_;

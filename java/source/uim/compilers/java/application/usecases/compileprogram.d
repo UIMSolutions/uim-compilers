@@ -10,9 +10,16 @@ import uim.compilers.java.ports.usecases;
 
 /// Compiles a program and lists its bytecode.
 final class CompileProgram : ICompileProgram {
+  private DLibrary _library;
+
+  /// The library with D code is optional.
+  this(DLibrary library = null) {
+    _library = library;
+  }
+
   CompileResult compile(string source) {
     Program.validateSource(source);
-    auto compilation = compileJava(source);
+    auto compilation = compileJava(source, _library);
     CompileResult result;
     result.succeeded = compilation.succeeded;
     result.diagnostics = compilation.diagnostics.toDtos;

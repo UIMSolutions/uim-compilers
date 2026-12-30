@@ -1,6 +1,7 @@
 module uim.compilers.java.container;
 
 import uim.compilers.java.application.usecases;
+import uim.compilers.java.domain.services.dlibrary;
 import uim.compilers.java.infrastructure;
 import uim.compilers.java.persistence;
 import uim.compilers.java.ports;
@@ -17,11 +18,18 @@ final class Container {
   Metrics metrics;
   JwtAuthenticator authenticator; /// null if authentication is disabled
 
-  this(Settings settings, IClock clock = new SystemClock) {
+  /**
+   * Params:
+   *   library = D code that Java programs can use, or null
+   */
+  this(Settings settings, IClock clock = new SystemClock, DLibrary library = createPhobosLibrary) {
+    if (library !is null) {
+      library.validate();
+    }
     this.settings = settings;
     this.clock = clock;
-    compiler = new CompileProgram;
-    runner = new RunProgram(clock);
+    compiler = new CompileProgram(library);
+    runner = new RunProgram(clock, library);
     programs = new ManagePrograms(createRepository(settings), clock);
     metrics = new Metrics;
     if (settings.jwtSecret.length) {

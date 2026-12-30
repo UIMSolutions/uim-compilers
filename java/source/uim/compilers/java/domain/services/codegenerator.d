@@ -104,6 +104,11 @@ struct CodeGenerator {
     foreach (name; machineClasses) {
       _result.classNumbers[name] = classNumber(_table.library(name));
     }
+    foreach (symbol; _program.classes) {
+      if (symbol.isLibrary && symbol.name == "DException") {
+        _result.classNumbers[symbol.name] = classNumber(symbol);
+      }
+    }
     foreach (method; _program.virtualCalls) {
       _result.selectors ~= method.owner.name ~ "." ~ method.signature;
     }
@@ -136,6 +141,8 @@ struct CodeGenerator {
     result.isInterface = symbol.isInterface;
     result.isLibrary = symbol.isLibrary;
     result.isTextBuilder = symbol.isLibrary && symbol.name == "StringBuilder";
+    result.isForeign = symbol.isLibrary && symbol.superclass !is null && symbol.superclass.symbol.isLibrary
+      && symbol.superclass.symbol.name == "DObject";
     result.isThrowable = symbol.isSubclassOf(_table.library("Throwable"));
     if (symbol.isUsed) {
       result.fieldCount = layOut(symbol);

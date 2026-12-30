@@ -10,9 +10,10 @@ import uim.compilers.java.domain;
 @safe:
 
 /// Compile and run a program, returns everything it printed.
-string run(string source, string[] input = null, ExecutionLimits limits = ExecutionLimits.init) {
-  auto compilation = compileJava(source);
-  assert(compilation.succeeded, errorsOf(source));
+string run(string source, string[] input = null, ExecutionLimits limits = ExecutionLimits.init,
+  DLibrary library = null) {
+  auto compilation = compileJava(source, library);
+  assert(compilation.succeeded, errorsOf(source, library));
 
   string output;
   MachineHost host;
@@ -26,13 +27,14 @@ string run(string source, string[] input = null, ExecutionLimits limits = Execut
     return true;
   };
   host.secondsSinceEpoch = () => 42.0;
+  host.library = library;
   new VirtualMachine(compilation.bytecode, limits, host).run();
   return output;
 }
 
 /// All diagnostics of a program, one per line.
-string errorsOf(string source) {
-  return compileJava(source).diagnostics.map!(d => d.toString).join("\n");
+string errorsOf(string source, DLibrary library = null) {
+  return compileJava(source, library).diagnostics.map!(d => d.toString).join("\n");
 }
 
 /// Class with a `main` method that contains the statements, which start in line 1.
