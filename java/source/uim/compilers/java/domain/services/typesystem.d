@@ -445,16 +445,25 @@ final class TypeSystem {
     if (!x.isClass) {
       return object;
     }
+    Type found;
+    Type inherited;
     for (auto base = x.symbol.isInterface ? null : superclassOf(x); base !is null; base = superclassOf(base)) {
       if (!base.isObject && isSubtype(y, base)) {
-        return base;
+        inherited = base;
+        break;
       }
     }
-    Type found;
+    // Every record and enum has the same base, so their own interface says more about them
+    if (inherited !is null && inherited.symbol !is named("Record").symbol && inherited.symbol !is named("Enum").symbol) {
+      return inherited;
+    }
     void search(Type type) {
       foreach (candidate; interfacesOf(type)) {
         if (found is null) {
           if (isSubtype(y, erasure(candidate))) {
+            if (inherited !is null && isSubtype(inherited, erasure(candidate))) {
+              continue;
+            }
             // Different arguments, as in Comparable<Integer> and Comparable<Double>
             found = isSubtype(y, candidate) ? candidate : wildcards(candidate);
           } else {
@@ -469,7 +478,7 @@ final class TypeSystem {
       }
     }
     search(x);
-    return found is null ? object : found;
+    return found !is null ? found : inherited !is null ? inherited : object;
   }
 
   private Type wildcards(Type type) {
@@ -550,7 +559,15 @@ struct Inference {
     }
     const index = find(parameter);
     if (index >= 0) {
-      lower[index] = lower[index] is null ? _types.boxed(argument) : _types.commonType(lower[index], argument);
+      argument = _types.boxed(argument);
+      if (lower[index] is null) {
+        lower[index] = argument;
+      } else {
+        // The values can have several common supertypes, so prefer the expected one
+        const fits = hints[index] !is null && _types.isSubtype(lower[index], hints[index])
+          && _types.isSubtype(argument, hints[index]);
+        lower[index] = fits ? hints[index] : _types.commonType(lower[index], argument);
+      }
       return;
     }
     if (parameter.isArray && argument.isArray) {

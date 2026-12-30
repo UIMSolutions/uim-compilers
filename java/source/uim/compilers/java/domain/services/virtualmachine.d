@@ -4,6 +4,7 @@ import std.array : Appender;
 import std.conv : to;
 import uim.compilers.java.domain.enumerations;
 import uim.compilers.java.domain.exceptions;
+import arithmetic = uim.compilers.java.domain.services.arithmetic;
 import uim.compilers.java.domain.services.arithmetic;
 import uim.compilers.java.domain.services.natives;
 import uim.compilers.java.domain.services.texts;
@@ -115,8 +116,9 @@ final class VirtualMachine {
       _stack.length = 1024;
       scheduleCheckpoint();
       _stack[0] = newArray(textArrayClass(), 0);
-      enter(_program.methods[_program.main], 0);
-      startInitializer(_program.methods[_program.main].classIndex, 0);
+      auto main = _program.methods[_program.main];
+      enter(main, 0);
+      startInitializer(main.classIndex, main.localCount + main.stackSize);
       execute();
       return ExecutionStatus.completed;
     } catch (ExitException) {
@@ -132,15 +134,32 @@ final class VirtualMachine {
     }
   }
 
-  private RuntimeClass textArrayClass() {
-    const text = _program.classNumbers["String"];
-    foreach (type; _program.classes) {
-      if (type.elementKind == TypeKind.class_ && type.element == text) {
-        return type;
+  /// The class String[].
+  RuntimeClass textArrayClass() {
+    if (_textArrayClass is null) {
+      const text = _program.classNumbers["String"];
+      foreach (type; _program.classes) {
+        if (type.elementKind == TypeKind.class_ && type.element == text) {
+          _textArrayClass = type;
+        }
       }
     }
-    assert(false, "main has a parameter of this type");
+    return _textArrayClass;
   }
+
+  /// The class char[].
+  RuntimeClass characterArrayClass() {
+    if (_characterArrayClass is null) {
+      foreach (type; _program.classes) {
+        if (type.elementKind == TypeKind.char_) {
+          _characterArrayClass = type;
+        }
+      }
+    }
+    return _characterArrayClass;
+  }
+
+  private RuntimeClass _textArrayClass, _characterArrayClass;
 
   /// Text of an uncaught exception, created by the program itself.
   private string describe(HeapObject error) {
@@ -278,6 +297,28 @@ final class VirtualMachine {
 
   private RuntimeClass _stringClass;
 
+  /// The only object for equal texts, which text constants use as well.
+  Value intern(wstring content) {
+    charge(100 + content.length / 4);
+    if (_interned is null) {
+      foreach (i, constant; _program.texts) {
+        if (_texts[i] is null) {
+          _texts[i] = cast(TextObject) text(constant).object;
+        }
+        _interned[constant] = _texts[i];
+      }
+    }
+    if (auto known = content in _interned) {
+      return Value.of(*known);
+    }
+    allocate(4);
+    auto result = cast(TextObject) text(content).object;
+    _interned[content] = result;
+    return Value.of(result);
+  }
+
+  private TextObject[wstring] _interned;
+
   void checkTextLength(size_t length) {
     if (length > _limits.maxTextLength) {
       throw new LimitExceededException("The string is too long");
@@ -293,7 +334,7 @@ final class VirtualMachine {
       throw raised("NegativeArraySizeException", size.to!string);
     }
     allocate(3 + cast(size_t) size);
-    charge(size / 16);
+    charge(size / 2);
     return Value.of(new HeapObject(type, cast(size_t) size));
   }
 
@@ -303,6 +344,16 @@ final class VirtualMachine {
       if (size.integer < 0) {
         throw raised("NegativeArraySizeException", size.integer.to!string);
       }
+    }
+    // The parts are not reachable yet while they are created, so check the total in advance
+    double cells = 0;
+    double count = 1;
+    foreach (size; sizes) {
+      cells += count * (3 + size.integer);
+      count *= size.integer;
+    }
+    if (cells > _limits.maxCells) {
+      throw new LimitExceededException("The program uses too much memory");
     }
     return newNestedArray(type, sizes);
   }
@@ -755,6 +806,9 @@ final class VirtualMachine {
         case Opcode.doubleToLong: slots[top - 1].integer = arithmetic.toLong(slots[top - 1].floating); break;
         case Opcode.toText:
           save(address, top);
+          if (a >= TypeKind.float_) {
+            charge(floatTextCost);
+          }
           slots[top - 1] = text(primitiveText(cast(TypeKind) a, slots[top - 1].integer, slots[top - 1].floating));
           break;
         case Opcode.concatenate:
@@ -834,6 +888,7 @@ final class VirtualMachine {
           if (subject is null) {
             throw failed(address, "use it in a switch");
           }
+          charge(subject.text.length / 8);
           const table = _program.tables[a];
           const target = subject.text in table.texts;
           address = target is null ? table.otherwise : *target;

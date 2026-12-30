@@ -17,6 +17,13 @@ struct Diagnostic {
   }
 }
 
+/// Ends a compilation that has already found too many errors.
+final class TooManyErrorsException : Exception {
+  this() pure nothrow {
+    super("Too many errors");
+  }
+}
+
 /// Collects diagnostics and stops recording after a sensible number of them.
 final class DiagnosticBag {
   enum maxDiagnostics = 50;
@@ -24,9 +31,13 @@ final class DiagnosticBag {
   private Diagnostic[] _items;
   private size_t _errorCount;
 
+  /// Throws: TooManyErrorsException when further errors would not help anybody.
   void error(Position position, string message) {
     _errorCount++;
     add(Diagnostic(Severity.error, position, message));
+    if (_errorCount >= maxDiagnostics) {
+      throw new TooManyErrorsException;
+    }
   }
 
   void warning(Position position, string message) {
@@ -35,11 +46,6 @@ final class DiagnosticBag {
 
   bool hasErrors() const {
     return _errorCount > 0;
-  }
-
-  /// Further errors would be dropped, so callers can give up.
-  bool isFull() const {
-    return _errorCount >= maxDiagnostics;
   }
 
   /// Diagnostics ordered by their position.

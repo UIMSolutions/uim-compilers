@@ -1,7 +1,6 @@
 module uim.compilers.java.domain.services.texts;
 
 import std.conv : to;
-import std.format : sformat;
 import uim.compilers.java.domain.enumerations;
 
 @safe:
@@ -20,9 +19,14 @@ Digits shortestDigits(double value, bool isFloat) {
   const isSmall = isFloat ? value < float.min_normal : value < double.min_normal;
   const last = isFloat ? 9 : 17;
   char[] text;
-  foreach (count; (isSmall ? 1 : isFloat ? 6 : 15) .. last + 1) {
-    text = (() @trusted => sformat(buffer[], "%.*e", count - 1, value))();
-    if (count == last || (isFloat ? text.to!float == cast(float) value : text.to!double == value)) {
+  foreach (count; (isSmall ? 2 : isFloat ? 6 : 15) .. last + 1) {
+    text = (() @trusted {
+      import core.stdc.stdio : snprintf;
+
+      // Several times faster than std.format, which matters for programs that print many numbers
+      return buffer[0 .. snprintf(buffer.ptr, buffer.length, "%.*e", count - 1, value)];
+    })();
+    if (count == last || (isFloat ? parseFloating(text, true) == value : parseFloating(text, false) == value)) {
       break;
     }
   }
@@ -41,6 +45,15 @@ Digits shortestDigits(double value, bool isFloat) {
     result.digits = result.digits[0 .. $ - 1];
   }
   return result;
+}
+
+/// Value of a decimal number with a valid syntax, rounded to the nearest floating-point number.
+double parseFloating(const(char)[] text, bool isFloat) {
+  import core.stdc.stdlib : strtod, strtof;
+  import std.string : toStringz;
+
+  // Phobos rounds twice in some cases
+  return (() @trusted => isFloat ? strtof(text.toStringz, null) : strtod(text.toStringz, null))();
 }
 
 /// Result of Double.toString() and Float.toString().
@@ -136,7 +149,7 @@ unittest {
     assert(floatingText(value, false) == expected, floatingText(value, false) ~ " instead of " ~ expected);
   }
 
-  check(0.1 + 0.2, "0.30000000000000004");
+  check(0.30000000000000004, "0.30000000000000004");
   check(100, "100.0");
   check(1e7, "1.0E7");
   check(12345678.9, "1.23456789E7");
@@ -144,10 +157,10 @@ unittest {
   check(0.00012, "1.2E-4");
   check(-0.0, "-0.0");
   check(double.max, "1.7976931348623157E308");
-  check(4.9e-324, "4.9E-324");
+  check(double.min_normal * double.epsilon, "4.9E-324");
   check(123456.789, "123456.789");
   check(2.0 / 3, "0.6666666666666666");
-  assert(floatingText(0.1f, true) == "0.1" && floatingText(1.0f / 3, true) == "0.33333334");
+  assert(floatingText(0.1f, true) == "0.1" && floatingText(0.33333334f, true) == "0.33333334");
   assert(integerText(long.min) == "-9223372036854775808"w && integerText(0) == "0"w);
   assert(toUtf8("a\u00E4\U0001F600"w) == "aä😀");
 }

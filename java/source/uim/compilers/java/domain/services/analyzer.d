@@ -3,6 +3,7 @@ module uim.compilers.java.domain.services.analyzer;
 import std.algorithm : canFind;
 import std.conv : to;
 import uim.compilers.java.domain.enumerations;
+import arithmetic = uim.compilers.java.domain.services.arithmetic;
 import uim.compilers.java.domain.services.arithmetic;
 import uim.compilers.java.domain.services.classtable;
 import uim.compilers.java.domain.services.flowanalyzer;
@@ -25,7 +26,7 @@ struct AnalyzedProgram {
 immutable string[] machineClasses = [
   "Object", "String", "Boolean", "Byte", "Short", "Character", "Integer", "Long", "Float", "Double", "Class",
   "ArithmeticException", "ArrayIndexOutOfBoundsException", "ArrayStoreException", "ClassCastException",
-  "IllegalArgumentException", "NegativeArraySizeException", "NullPointerException", "NumberFormatException",
+  "IllegalArgumentException", "IndexOutOfBoundsException", "NegativeArraySizeException", "NullPointerException", "NumberFormatException",
   "StringIndexOutOfBoundsException", "StackOverflowError", "IllegalFormatException"
 ];
 
@@ -106,7 +107,19 @@ final class Analyzer {
       analyzeClass(symbol);
     }
     findMain(own);
-    while ((_queuedClasses.length || _queuedMethods.length) && !_diagnostics.isFull) {
+    analyzeQueue();
+    foreach (item; _capturedUses) {
+      if (item.variable.isReassigned) {
+        _diagnostics.error(item.position, "The variable '" ~ item.variable.name
+            ~ "' is used in a lambda or inner class, so it must not be changed after its first assignment");
+      }
+    }
+    return _program;
+  }
+
+  /// The analysis of a method can find further ones.
+  private void analyzeQueue() {
+    while (_queuedClasses.length || _queuedMethods.length) {
       if (_queuedClasses.length) {
         auto symbol = _queuedClasses[$ - 1];
         _queuedClasses.length--;
@@ -117,18 +130,11 @@ final class Analyzer {
         analyzeMethod(method);
       }
     }
-    foreach (item; _capturedUses) {
-      if (item.variable.isReassigned) {
-        _diagnostics.error(item.position, "The variable '" ~ item.variable.name
-            ~ "' is used in a lambda or inner class, so it must not be changed after its first assignment");
-      }
-    }
-    return _program;
   }
 
   /// Analyze every library class completely, to find mistakes in the library.
   version (unittest) void analyzeLibrary(string[] names) {
-    void require(ClassSymbol symbol) {
+    void require(ClassSymbol symbol) @safe {
       use(symbol);
       _table.completeMembers(symbol);
       checkMembers(symbol);
@@ -142,6 +148,7 @@ final class Analyzer {
     foreach (name; names) {
       require(_table.library(name));
     }
+    analyzeQueue();
   }
 
   private void findMain(ClassSymbol[] classes) {
@@ -295,6 +302,36 @@ final class Analyzer {
         }
       }
     }
+    checkConstructorCalls(symbol);
+    if (!_diagnostics.hasErrors) {
+      FlowAnalyzer(_types, new DiagnosticBag).checkFinalFields(symbol, _diagnostics);
+    }
+  }
+
+  /// Constructors must not call each other in a circle.
+  private void checkConstructorCalls(ClassSymbol symbol) {
+    foreach (constructor; symbol.constructors) {
+      auto item = constructor;
+      foreach (_; 0 .. symbol.constructors.length + 1) {
+        item = calledConstructor(item);
+        if (item is null) {
+          break;
+        }
+        if (item is constructor) {
+          error(constructor.declaration.position, "The constructor calls itself again and again");
+          return;
+        }
+      }
+    }
+  }
+
+  /// Constructor of the same class that is called with `this(...)`, or null.
+  static MethodSymbol calledConstructor(MethodSymbol constructor) {
+    if (constructor.declaration is null || !startsWithConstructorCall(constructor.declaration.body_)) {
+      return null;
+    }
+    auto call = cast(CallExpression) (cast(ExpressionStatement) constructor.declaration.body_.statements[0]).expression;
+    return call.name == "this" ? call.method : null;
   }
 
   private void checkImplicitConstructor(ClassSymbol symbol, Position position) {
@@ -607,9 +644,6 @@ final class Analyzer {
   }
 
   private void analyzeStatement(Statement statement) {
-    if (_diagnostics.isFull) {
-      return;
-    }
     if (auto expression = cast(ExpressionStatement) statement) {
       check(expression.expression);
     } else if (auto block = cast(BlockStatement) statement) {
@@ -890,6 +924,9 @@ final class Analyzer {
           type = errorType;
         } else if (!type.isError && earlier.canFind!(e => !e.isError && _types.isSubtype(type, e))) {
           error(node.position, "The exception '" ~ type.toString ~ "' is already caught before");
+        } else if (!type.isError && clause.types.canFind!(e => !e.isError
+            && (_types.isSubtype(type, e) || _types.isSubtype(e, type)))) {
+          error(node.position, "The alternatives of a catch clause must not be subclasses of each other");
         }
         clause.types ~= type;
       }
@@ -919,7 +956,7 @@ final class Analyzer {
       error(declaration.position, "This modifier is not possible for local classes");
     }
     const count = _table.all.length;
-    auto symbol = _table.declare(declaration, _class);
+    auto symbol = _table.declareLocal(declaration, _class);
     prepareLocalClass(symbol);
     _scope.classes[declaration.name] = symbol;
     analyzeNested(count);
@@ -1293,7 +1330,9 @@ final class Analyzer {
    */
   private Type check(ref Expression expression, Type expected = null) {
     if (expression.type is null || !cast(LiteralExpression) expression) {
-      expression.type = checkKind(expression, expected);
+      // The call can replace the expression, so the order matters
+      auto type = checkKind(expression, expected);
+      expression.type = type;
     }
     return expression.type;
   }
@@ -1613,7 +1652,7 @@ final class Analyzer {
     if (!canReach(site)) {
       error(node.position, "'this' of '" ~ site.name ~ "' cannot be used in a static context");
     }
-    return site.thisType;
+    return node.isSuper && site.superclass !is null ? site.superclass : site.thisType;
   }
 
   private Type checkIndex(IndexExpression node) {
@@ -1653,6 +1692,8 @@ final class Analyzer {
       error(node.position, "'instanceof' needs an object, not '" ~ operand.toString ~ "'");
     } else if (node.tested.isPrimitive || !_types.isCastable(operand, node.tested)) {
       error(node.position, "'" ~ operand.toString ~ "' can never be an instance of '" ~ node.tested.toString ~ "'");
+    } else if (node.tested.isVariable && !_types.isSubtype(operand, node.tested)) {
+      error(node.position, "The type '" ~ node.tested.toString ~ "' is not known while the program runs");
     }
     if (node.name.length) {
       // The variable becomes visible where the test is known to be successful
@@ -1772,6 +1813,7 @@ final class Analyzer {
     if (node.operator == BinaryOperator.add && !type.isPrimitive && _types.isSubtype(_types.text, type) && !type.isAny
         && (type.isString || value.isString)) {
       node.operandType = _types.text;
+      requireText(type);
       requireText(value);
       if (value.isVoid) {
         error(node.value.position, "The expression has no value");
@@ -2375,7 +2417,7 @@ final class Analyzer {
     auto call = new CallExpression;
     call.position = node.position;
     call.target = name;
-    call.name = "create";
+    call.name = "$create";
     call.arguments = node.arguments;
     return call;
   }
@@ -2518,7 +2560,7 @@ final class Analyzer {
       }
     }
     const count = _table.all.length;
-    auto symbol = _table.declare(node.body_, _class);
+    auto symbol = _table.declareLocal(node.body_, _class);
     if (base.symbol.isInterface) {
       symbol.interfaces = [base];
     } else {
@@ -2892,6 +2934,10 @@ final class Analyzer {
       return lambda;
     }
 
+    if (reference.target is null) {
+      error(position, "Only 'new' can be used behind '::' for this type");
+      return null;
+    }
     if (cast(ThisExpression) reference.target) {
       call.target = reference.target;
       return lambda;

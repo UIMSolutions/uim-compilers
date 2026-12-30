@@ -1575,6 +1575,7 @@ struct Parser {
       field.name = name;
       auto self = new ThisExpression;
       self.position = position;
+      self.isSuper = true;
       field.target = self;
       return finish(field, position, self);
     }

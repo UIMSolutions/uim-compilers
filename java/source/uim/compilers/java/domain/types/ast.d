@@ -141,6 +141,7 @@ final class IndexExpression : Expression {
 
 final class ThisExpression : Expression {
   TypeNode qualifier;
+  bool isSuper; /// `super` in front of a field
   ClassSymbol site;
 }
 

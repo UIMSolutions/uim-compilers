@@ -21,13 +21,13 @@ struct TypeScope {
 
 /// Declares classes and their members, and resolves type names.
 final class ClassTable : IClassSource {
+  private int[string] _localClasses; /// Number of local classes with the same name in a class
   private DiagnosticBag _diagnostics;
   private SourceTree _tree;
   private ClassSymbol[string] _classes;        /// Top-level classes of the program
   private ClassSymbol[string] _libraryClasses;
   private bool[string] _imported;              /// Names of imported library classes
   private bool[string] _importedPackages;
-  private int _anonymousCount;
   ClassSymbol[] all;                           /// Every declared class, surrounding ones first
   TypeSystem types;
 
@@ -83,7 +83,11 @@ final class ClassTable : IClassSource {
 
   /// Create the symbol of a class and of its member classes.
   ClassSymbol declare(ClassDeclaration declaration, ClassSymbol enclosing, bool isLibrary = false,
-    string packageName = null) {
+    string packageName = null, bool isLocal = false) {
+    if (enclosing !is null) {
+      isLibrary = enclosing.isLibrary;
+      packageName = enclosing.packageName;
+    }
     auto symbol = new ClassSymbol;
     declaration.symbol = symbol;
     symbol.declaration = declaration;
@@ -96,12 +100,15 @@ final class ClassTable : IClassSource {
     if (declaration.name.length == 0) {
       symbol.isAnonymous = true;
       symbol.modifiers |= Modifier.final_;
-      symbol.name = (++_anonymousCount).to!string;
     }
-    symbol.qualifiedName = enclosing !is null ? enclosing.qualifiedName ~ "$" ~ symbol.name
-      : packageName.length ? packageName ~ "." ~ symbol.name : symbol.name;
-    if (symbol.isAnonymous) {
-      symbol.name = "";
+    if (isLocal) {
+      // Like javac: the first free number in front of the name, which is empty for anonymous classes
+      const prefix = enclosing.qualifiedName ~ "$";
+      const number = ++_localClasses.require(prefix ~ symbol.name, 0);
+      symbol.qualifiedName = prefix ~ number.to!string ~ symbol.name;
+    } else {
+      symbol.qualifiedName = enclosing !is null ? enclosing.qualifiedName ~ "$" ~ symbol.name
+        : packageName.length ? packageName ~ "." ~ symbol.name : symbol.name;
     }
     if (symbol.kind != ClassKind.class_ || (enclosing !is null && enclosing.isInterface)) {
       symbol.modifiers |= Modifier.static_;
@@ -139,6 +146,11 @@ final class ClassTable : IClassSource {
       }
     }
     return symbol;
+  }
+
+  /// The same for a local or anonymous class.
+  ClassSymbol declareLocal(ClassDeclaration declaration, ClassSymbol enclosing) {
+    return declare(declaration, enclosing, false, null, true);
   }
 
   ClassSymbol library(string name) {
@@ -674,7 +686,7 @@ final class ClassTable : IClassSource {
     const name = symbol.name;
     addGenerated(symbol, "private static final " ~ name ~ "[] $VALUES = {" ~ names ~ "};"
         ~ "public static " ~ name ~ "[] values() { return $VALUES.clone(); }"
-        ~ "public static " ~ name ~ " valueOf(String name) { return Enum.find($VALUES, name, \""
+        ~ "public static " ~ name ~ " valueOf(String name) { return Enum.$find($VALUES, name, \""
         ~ symbol.qualifiedName ~ "\"); }");
     // The array has to exist before static initializers use values(), but after the constants
     const count = symbol.declaration.enumConstants.length;
@@ -726,8 +738,8 @@ final class ClassTable : IClassSource {
       const name = component.name;
       assignments ~= "this." ~ name ~ " = " ~ name ~ ";";
       texts ~= ` + "` ~ (i ? ", " : "") ~ name ~ `=" + this.` ~ name;
-      comparisons ~= " && Objects.equals(this." ~ name ~ ", $other." ~ name ~ ")";
-      hashes ~= "$result = $result * 31 + Objects.hashCode(this." ~ name ~ ");";
+      comparisons ~= " && java.util.Objects.equals(this." ~ name ~ ", $other." ~ name ~ ")";
+      hashes ~= "$result = $result * 31 + java.util.Objects.hashCode(this." ~ name ~ ");";
       if (name ~ "/0" !in methods) {
         auto accessor = new MethodDeclaration;
         accessor.position = component.position;

@@ -97,7 +97,7 @@ final class Type {
       case class_:
         return arguments.length ? symbol.name ~ "<" ~ arguments.map!(a => a.toString).join(", ") ~ ">" : symbol.name;
       case array: return element.toString ~ "[]";
-      case variable: return variable.name;
+      case variable: return this.variable.name;
       case wildcard:
         return element is null ? "?" : (isSuper ? "? super " : "? extends ") ~ element.toString;
     }

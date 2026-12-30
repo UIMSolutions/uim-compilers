@@ -6,6 +6,7 @@ import std.conv : ConvException, to;
 import std.uni : isAlpha;
 import std.utf : decode, encode;
 import uim.compilers.java.domain.enumerations;
+import uim.compilers.java.domain.services.texts;
 import uim.compilers.java.domain.types;
 
 @safe:
@@ -47,7 +48,7 @@ struct Lexer {
 
   /// All tokens. The last one has the kind `end`.
   Token[] tokenize() {
-    while (skipSpace() && !_diagnostics.isFull) {
+    while (skipSpace()) {
       const start = _index;
       auto token = next();
       if (_tokens.length) {
@@ -65,11 +66,21 @@ struct Lexer {
 
   private size_t _tokenEnd;
 
-  private Position here() const {
+  private Position here() {
     import std.utf : count;
 
-    return Position(_line, cast(uint) count(_source[_lineStart .. _index]) + 1);
+    // Lines can be long, so continue behind the characters that were already counted
+    if (_countedIndex < _lineStart || _countedIndex > _index) {
+      _countedIndex = _lineStart;
+      _countedColumns = 0;
+    }
+    _countedColumns += count(_source[_countedIndex .. _index]);
+    _countedIndex = _index;
+    return Position(_line, cast(uint) _countedColumns + 1);
   }
+
+  private size_t _countedIndex;
+  private size_t _countedColumns;
 
   private char peek(size_t offset = 0) const {
     return _index + offset < _source.length ? _source[_index + offset] : '\0';
@@ -180,8 +191,29 @@ struct Lexer {
     bool isFloating;
     if (radix != 10) {
       _index += 2;
+      if (peek == '_') {
+        _diagnostics.error(position, "A number must not start with an underscore");
+      }
       while (peek.isHexDigit || peek == '_') {
         _index++;
+      }
+      if (radix == 16 && (peek == '.' || peek == 'p' || peek == 'P')) {
+        isFloating = true;
+        if (peek == '.') {
+          _index++;
+          while (peek.isHexDigit || peek == '_') {
+            _index++;
+          }
+        }
+        if (peek != 'p' && peek != 'P') {
+          _diagnostics.error(position, "A hexadecimal floating-point number needs an exponent like 'p0'");
+          return Token.init;
+        }
+        _index++;
+        if (peek == '+' || peek == '-') {
+          _index++;
+        }
+        skipDigits();
       }
     } else {
       skipDigits();
@@ -232,7 +264,7 @@ struct Lexer {
     if (isFloating) {
       const isFloat = suffix == 'f' || suffix == 'F';
       try {
-        const value = isFloat ? digits.to!float : digits.to!double;
+        const value = parseFloating(digits, isFloat);
         if (value == double.infinity) {
           throw new ConvException("overflow");
         }

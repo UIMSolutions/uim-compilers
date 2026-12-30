@@ -12,14 +12,22 @@ import uim.compilers.java.presentation.http.guard;
 
 @safe:
 
-private enum exampleSource = `# Press Run or Ctrl+Enter
-def factorial(n):
-    return 1 if n <= 1 else n * factorial(n - 1)
+private enum exampleSource = `import java.util.Scanner;
 
+// Press Run or Ctrl+Enter
+public class Factorial {
+  static long factorial(int n) {
+    return n <= 1 ? 1 : n * factorial(n - 1);
+  }
 
-count = int(input("How many numbers? "))
-for i in range(1, count + 1):
-    print(f"{i}! = {factorial(i):,}")
+  public static void main(String[] args) {
+    System.out.print("How many numbers? ");
+    int count = new Scanner(System.in).nextInt();
+    for (int i = 1; i <= count; i++) {
+      System.out.printf("%d! = %,d%n", i, factorial(i));
+    }
+  }
+}
 `;
 
 /// Server-side rendered pages and the htmx fragments they load.

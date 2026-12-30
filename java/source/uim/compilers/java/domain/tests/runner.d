@@ -3,7 +3,7 @@ module uim.compilers.java.domain.tests.runner;
 version (unittest):
 
 import std.algorithm : map;
-import std.array : join;
+import std.array : join, split;
 import std.conv : to;
 import uim.compilers.java.domain;
 
@@ -35,8 +35,22 @@ string errorsOf(string source) {
   return compileJava(source).diagnostics.map!(d => d.toString).join("\n");
 }
 
-/// Compare and show both sides on failure.
-void check(string actual, string expected, size_t line = __LINE__) {
-  assert(actual == expected, "line " ~ line.to!string ~ "\nexpected: " ~ [expected].to!string
-      ~ "\nactual:   " ~ [actual].to!string);
+/// Class with a `main` method that contains the statements, which start in line 1.
+string program(string statements, string members = null) {
+  return "class Test { public static void main(String[] args) throws Exception { " ~ statements ~ "\n} " ~ members ~ " }";
+}
+
+/// Compare and show the first difference on failure.
+void check(string actual, string expected, string name = null, size_t line = __LINE__) {
+  if (actual == expected) {
+    return;
+  }
+  auto left = expected.split("\n");
+  auto right = actual.split("\n");
+  size_t i;
+  while (i < left.length && i < right.length && left[i] == right[i]) {
+    i++;
+  }
+  assert(false, name ~ " (test line " ~ line.to!string ~ ") differs in line " ~ (i + 1).to!string
+      ~ "\nexpected: " ~ (i < left.length ? left[i] : "nothing") ~ "\nactual:   " ~ (i < right.length ? right[i] : "nothing"));
 }

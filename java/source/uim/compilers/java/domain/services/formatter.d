@@ -1,7 +1,7 @@
 module uim.compilers.java.domain.services.formatter;
 
 import std.array : Appender;
-import std.ascii : toUpper;
+import std.ascii : LetterCase, toUpper;
 import std.conv : to;
 import std.utf : toUTF16;
 import uim.compilers.java.domain.enumerations;
@@ -62,7 +62,8 @@ wstring formatText(wstring format, FormatArgument[] arguments, size_t maxLength)
       continue;
     }
     const specifier = parse(format, index);
-    if (specifier.width > maxLength || specifier.precision > maxLength || output.data.length > maxLength) {
+    if (specifier.width > cast(long) maxLength || specifier.precision > cast(long) maxLength
+        || output.data.length > maxLength) {
       throw new FormatException(null);
     }
     if (specifier.conversion == 'n') {
@@ -204,7 +205,7 @@ private wstring convert(const Specifier specifier, FormatArgument argument) {
         }
         break;
       case 'h':
-        text = argument.kind == null_ ? "null"w : argument.integer.to!string(16).to!wstring;
+        text = argument.kind == null_ ? "null"w : to!string(cast(uint) argument.integer, 16, LetterCase.lower).to!wstring;
         break;
       case 'd':
         if (argument.kind == null_) {
@@ -304,10 +305,10 @@ private string fillZeros(string digits, const Specifier specifier, size_t others
   if (!specifier.isZero || specifier.width < 0) {
     return digits;
   }
-  while (digits.length + others < specifier.width) {
-    digits = "0" ~ digits;
-  }
-  return digits;
+  import std.array : replicate;
+
+  const length = digits.length + others;
+  return length < specifier.width ? "0".replicate(specifier.width - length) ~ digits : digits;
 }
 
 /// Add grouping, sign and padding to the digits of a decimal number.

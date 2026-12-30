@@ -4,6 +4,7 @@ import std.algorithm : max;
 import std.conv : to;
 import uim.compilers.java.domain.enumerations;
 import uim.compilers.java.domain.services.analyzer;
+import arithmetic = uim.compilers.java.domain.services.arithmetic;
 import uim.compilers.java.domain.services.arithmetic;
 import uim.compilers.java.domain.services.classtable;
 import uim.compilers.java.domain.services.typesystem;
@@ -106,6 +107,9 @@ struct CodeGenerator {
     foreach (method; _program.virtualCalls) {
       _result.selectors ~= method.owner.name ~ "." ~ method.signature;
     }
+    // Native methods create these arrays
+    classNumber(Type.arrayOf(charType));
+    classNumber(Type.arrayOf(Type.of(_table.library("String"))));
     _result.main = methodNumber(_program.main);
     _result.describe = _program.describe.selector;
     return _result;
@@ -522,6 +526,7 @@ struct CodeGenerator {
   }
 
   private void emit(Opcode opcode, int a = 0, int b = 0) {
+    assert(a >= 0 || (opcode != Opcode.loadField && opcode != Opcode.storeField && opcode != Opcode.loadLocal), "Missing slot");
     _code.instructions ~= Instruction(opcode, a, b);
     _code.lines ~= _line;
     changeDepth(effectOf(opcode, a, b));

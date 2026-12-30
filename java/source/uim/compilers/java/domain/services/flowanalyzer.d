@@ -1,6 +1,7 @@
 module uim.compilers.java.domain.services.flowanalyzer;
 
 import uim.compilers.java.domain.enumerations;
+import uim.compilers.java.domain.services.analyzer;
 import uim.compilers.java.domain.services.typesystem;
 import uim.compilers.java.domain.types;
 
@@ -130,6 +131,101 @@ struct FlowAnalyzer {
     }
   }
 
+  /**
+   * Check that every final field gets exactly one value.
+   *
+   * The code was already checked, so this instance needs an own bag for repeated messages.
+   */
+  void checkFinalFields(ClassSymbol symbol, DiagnosticBag diagnostics) {
+    checkFinalFields(symbol, diagnostics, true);
+    checkFinalFields(symbol, diagnostics, false);
+  }
+
+  private void checkFinalFields(ClassSymbol symbol, DiagnosticBag diagnostics, bool isStatic) {
+    _finals = null;
+    _finalDiagnostics = diagnostics;
+    foreach (field; symbol.fieldList) {
+      if (field.isFinal && field.isStatic == isStatic && field.declaration !is null
+          && field.declaration.initializer is null) {
+        auto local = new LocalSymbol;
+        local.name = field.name;
+        local.position = field.declaration.position;
+        local.isFinal = true;
+        _finals[field] = local;
+        declare(local, false);
+      }
+    }
+    if (_finals.length == 0) {
+      return;
+    }
+    foreach (member; symbol.declaration.members) {
+      if (((member.modifiers & Modifier.static_) != 0) != isStatic) {
+        continue;
+      }
+      enterFunction([_types.named("Throwable")]);
+      _isAlive = true;
+      if (auto field = cast(FieldDeclaration) member) {
+        scan(field.initializer);
+      } else if (auto initializer = cast(InitializerDeclaration) member) {
+        scan(initializer.body_);
+      }
+    }
+    if (isStatic) {
+      requireFinals(symbol.declaration.position);
+      return;
+    }
+    auto start = _state;
+    bool hasConstructor;
+    foreach (constructor; symbol.constructors) {
+      if (constructor.declaration is null || constructor.declaration.body_ is null
+          || Analyzer.calledConstructor(constructor) !is null) {
+        hasConstructor |= constructor.declaration !is null;
+        continue;
+      }
+      hasConstructor = true;
+      _state = start;
+      _isAlive = true;
+      foreach (local; constructor.declaration.locals) {
+        declare(local, true);
+      }
+      scan(constructor.declaration.body_);
+      if (_isAlive) {
+        requireFinals(constructor.declaration.position);
+      }
+    }
+    if (!hasConstructor) {
+      requireFinals(symbol.declaration.position);
+    }
+  }
+
+  /// All final fields need a value when a constructor ends.
+  private void requireFinals(Position position) {
+    foreach (field, local; _finals) {
+      if (!_state.isUnreachable && !_state.assigned.contains(local.number)) {
+        _finalDiagnostics.error(position, "The final field '" ~ field.name ~ "' does not get a value");
+      }
+    }
+  }
+
+  private LocalSymbol[FieldSymbol] _finals;  /// Stand-ins for the fields in checkFinalFields()
+  private DiagnosticBag _finalDiagnostics;
+  private int _lambdaDepth;
+
+  /// Variable that an assignment changes, or null.
+  private LocalSymbol targetOf(Expression target) {
+    FieldSymbol field;
+    if (auto name = cast(NameExpression) target) {
+      if (name.local !is null) {
+        return name.local;
+      }
+      field = name.field;
+    } else if (auto access = cast(FieldExpression) target) {
+      field = cast(ThisExpression) access.target ? access.field : null;
+    }
+    auto known = field in _finals;
+    return known is null ? null : *known;
+  }
+
   /// Check the initial value of a field.
   void checkExpression(Expression expression) {
     enterFunction(null);
@@ -178,7 +274,9 @@ struct FlowAnalyzer {
     }
     if (_state.touched.contains(local.number) || _loopDepth > _loopDepths[local.number]) {
       if (local.isFinal && !local.isReassigned) {
-        _diagnostics.error(position, "The final variable '" ~ local.name ~ "' may already have a value");
+        const isField = local.owner is null;
+        (isField ? _finalDiagnostics : _diagnostics).error(position,
+          "The final " ~ (isField ? "field" : "variable") ~ " '" ~ local.name ~ "' may already have a value");
       }
       local.isReassigned = true;
     }
@@ -257,9 +355,6 @@ struct FlowAnalyzer {
   // Statements
 
   private void scan(Statement statement) {
-    if (_diagnostics.isFull) {
-      return;
-    }
     auto block = cast(BlockStatement) statement;
     if (!_isAlive && !(block !is null && block.statements.length == 0)) {
       _diagnostics.error(statement.position, "This statement can never be reached");
@@ -336,6 +431,9 @@ struct FlowAnalyzer {
     } else if (auto result = cast(ReturnStatement) statement) {
       if (result.value !is null) {
         scan(result.value);
+      }
+      if (_lambdaDepth == 0) {
+        requireFinals(result.position);
       }
       stop();
     } else if (auto jump = cast(JumpStatement) statement) {
@@ -540,7 +638,6 @@ struct FlowAnalyzer {
   /// Scan a condition and tell both outcomes apart.
   private void scanCondition(Expression expression, out State whenTrue, out State whenFalse) {
     if (expression.constant.isDefined) {
-      scan(expression);
       whenTrue = whenFalse = _state;
       if (expression.constant.isTrue) {
         whenFalse.isUnreachable = true;
@@ -605,13 +702,13 @@ struct FlowAnalyzer {
         assign(name.local, name.position);
       }
     } else if (auto assignment = cast(AssignExpression) expression) {
-      auto name = cast(NameExpression) assignment.target;
-      if (name is null || name.local is null || assignment.operator != BinaryOperator.none) {
+      auto target = targetOf(assignment.target);
+      if (target is null || assignment.operator != BinaryOperator.none) {
         scan(assignment.target);
       }
       scan(assignment.value);
-      if (name !is null && name.local !is null) {
-        assign(name.local, name.position);
+      if (target !is null) {
+        assign(target, assignment.target.position);
       }
     } else if (auto field = cast(FieldExpression) expression) {
       if (field.classSymbol is null) {
@@ -675,6 +772,7 @@ struct FlowAnalyzer {
     auto targets = _targets;
     _targets = null;
     enterFunction(lambda.exceptions);
+    _lambdaDepth++;
     _isAlive = true;
     foreach (local; lambda.locals) {
       declare(local, true);
@@ -687,6 +785,7 @@ struct FlowAnalyzer {
         _diagnostics.error(lambda.block.end, "The lambda has to return a value");
       }
     }
+    _lambdaDepth--;
     _guards.length--;
     _targets = targets;
     _state = state;

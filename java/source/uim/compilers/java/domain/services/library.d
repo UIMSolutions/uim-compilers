@@ -68,3 +68,12 @@ private void addClasses(string source) {
     }
   }
 }
+
+/// Names of all top-level classes.
+string[] libraryClassNames() {
+  import std.algorithm : sort;
+  import std.array : array;
+
+  findLibraryClass("Object");
+  return index.byKey.array.sort.release;
+}

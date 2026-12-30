@@ -111,7 +111,7 @@ private int runFile(string file, ulong maxSteps) {
   ExecutionLimits limits;
   limits.maxSteps = maxSteps ? maxSteps : ulong.max;
   limits.maxOutputBytes = size_t.max;
-  limits.maxTextBytes = 100_000_000;
+  limits.maxTextLength = 100_000_000;
   limits.maxCells = 100_000_000;
 
   const result = new RunProgram(new SystemClock).run(readText(file), new TerminalConsole, limits);
