@@ -1,58 +1,16 @@
+/****************************************************************************************************************
+* Copyright: © 2018-2026 Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*) 
+* License: Subject to the terms of the Apache 2.0 license, as written in the included LICENSE.txt file. 
+* Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
+*****************************************************************************************************************/
 module uim.compilers.cobol;
 
 public {
-    import uim.compilers;
-
-    import uim.compilers.cobol.token;
-    import uim.compilers.cobol.lexer;
-    import uim.compilers.cobol.ast;
-    import uim.compilers.cobol.parser;
-}
-
-/**
- * Compile COBOL source code and return the AST
- */
-ProgramNode compile(string source) {
-    // Lexical analysis
-    auto lexer = new Lexer(source);
-    Token[] tokens = lexer.tokenize();
-    
-    // Syntax analysis
-    auto parser = new Parser(tokens);
-    ProgramNode ast = parser.parse();
-    
-    return ast;
-}
-
-/**
- * Compile COBOL source code and print the result
- */
-void compileAndPrint(string source) {
-    try {
-        ProgramNode ast = compile(source);
-        
-        if (ast !is null) {
-            writeln("=== COBOL Compilation Successful ===");
-            writeln(ast.toString());
-        } else {
-            writeln("=== COBOL Compilation Failed ===");
-            writeln("No program found in source");
-        }
-    } catch (Exception e) {
-        writeln("=== COBOL Compilation Error ===");
-        writeln(e.msg);
-    }
-}
-
-/**
- * Tokenize COBOL source code and print tokens
- */
-void tokenize(string source) {
-    auto lexer = new Lexer(source);
-    Token[] tokens = lexer.tokenize();
-    
-    writeln("=== COBOL Tokens ===");
-    foreach (token; tokens) {
-        writeln(token.toString());
-    }
+  import uim.compilers.cobol.application;
+  import uim.compilers.cobol.container;
+  import uim.compilers.cobol.domain;
+  import uim.compilers.cobol.extensions;
+  import uim.compilers.cobol.infrastructure;
+  import uim.compilers.cobol.persistence;
+  import uim.compilers.cobol.ports;
 }
