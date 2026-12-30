@@ -1,0 +1,7 @@
+.dub/
+build/
+data/programs/
+dub.selections.json
+*.a
+*.o
+*.lst

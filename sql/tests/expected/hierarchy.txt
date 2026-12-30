@@ -1,0 +1,5 @@
+Maria|Maria
+  Elif|Maria > Elif
+  Jonas|Maria > Jonas
+    Sven|Maria > Jonas > Sven
+      Rosa|Maria > Jonas > Sven > Rosa

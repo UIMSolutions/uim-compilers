@@ -1,11 +1,15 @@
 /****************************************************************************************************************
-* Copyright: © 2018-2025 Ozan Nurettin Süel (aka UIManufaktur) 
+* Copyright: © 2018-2026 Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*) 
 * License: Subject to the terms of the Apache 2.0 license, as written in the included LICENSE.txt file. 
-* Authors: Ozan Nurettin Süel (aka UIManufaktur)
+* Authors: Ozan Nurettin Süel (aka UI-Manufaktur UG *R.I.P*)
 *****************************************************************************************************************/
-module sqlcompiler;
+module uim.compilers.sql;
 
-public import sqlcompiler.token;
-public import sqlcompiler.lexer;
-public import sqlcompiler.ast;
-public import sqlcompiler.parser;
+public {
+  import uim.compilers.sql.application;
+  import uim.compilers.sql.container;
+  import uim.compilers.sql.domain;
+  import uim.compilers.sql.infrastructure;
+  import uim.compilers.sql.persistence;
+  import uim.compilers.sql.ports;
+}

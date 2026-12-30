@@ -1,6 +1,6 @@
 // Metadata
 name "sql"
-description "uim library to work with JSON"
+description "SQL compiler with query planner, in-memory database, command line, REST API and web playground"
 homepage "https://www.sueel.de/uim/compiler/sql"
 authors "Ozan Nurettin Süel"
 copyright "Copyright © 2018 - 2026, ONS"
@@ -9,8 +9,10 @@ license "Apache-2.0"
 // Target
 targetName "uim-compilers-sql"
 targetType "library"
+targetPath "build"
 
 // Configurations
+// The libraries have no dependencies. SqlApp and SqlServer enable the code for the applications.
 configuration "default" {
 	targetType "library"
 }
@@ -38,4 +40,37 @@ configuration "calls" {
 configuration "verbose" {
 	targetType "library"
 	versions "show_module" "show_test" "show_init" "show_function"
+}
+
+// dub run --config=cli -- run data/examples/hello.sql
+configuration "cli" {
+	targetType "executable"
+	targetName "uim-sql"
+	mainSourceFile "source/app.d"
+	versions "SqlApp" "SqlCli"
+	dependency "uim-foundation:yaml" version="~>0.2.0"
+}
+
+// dub run --config=server
+configuration "server" {
+	targetType "executable"
+	targetName "uim-sql-server"
+	mainSourceFile "source/app.d"
+	versions "SqlApp" "SqlServer"
+	stringImportPaths "views"
+	dependency "uim-foundation:yaml" version="~>0.2.0"
+	dependency "vibe-d" version="~>0.10.7"
+}
+
+// dub test
+configuration "unittest" {
+	targetType "library"
+	targetName "uim-sql-test"
+	excludedSourceFiles "source/app.d"
+	sourcePaths "source" "tests"
+	importPaths "source" "tests"
+	versions "SqlApp" "SqlServer"
+	stringImportPaths "views"
+	dependency "uim-foundation:yaml" version="~>0.2.0"
+	dependency "vibe-d" version="~>0.10.7"
 }

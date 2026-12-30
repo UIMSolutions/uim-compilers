@@ -1,0 +1,62 @@
+extends layout
+
+block title
+  - const page = "status";
+  title Status – UIM SQL
+
+block content
+  - import std.format : format;
+  .row.row-cards
+    .col-sm-4
+      .card
+        .card-body
+          .subheader Script runs
+          .h1.mb-0= metrics.runs
+    .col-sm-4
+      .card
+        .card-body
+          .subheader Failed runs
+          .h1.mb-0= metrics.runs - metrics.runs("completed")
+    .col-sm-4
+      .card
+        .card-body
+          .subheader Executed steps
+          .h1.mb-0= format("%,d", metrics.steps)
+    .col-lg-8
+      .card
+        .card-header
+          h1.card-title Recent runs
+        - if (metrics.recent.length == 0)
+          .card-body.text-secondary No script has run since the server started.
+        - else
+          .table-responsive
+            table.table.card-table
+              thead
+                tr
+                  th Time
+                  th Status
+                  th.text-end Steps
+                  th.text-end Milliseconds
+              tbody
+                - foreach (run; metrics.recent)
+                  tr
+                    td= run.time.toUTC.toISOExtString(0)
+                    td= run.status
+                    td.text-end= format("%,d", run.steps)
+                    td.text-end= format("%.1f", run.milliseconds)
+    .col-lg-4
+      .card
+        .card-header
+          h2.card-title Limits per run
+        .card-body
+          dl.row.mb-0
+            dt.col-7 Steps
+            dd.col-5.text-end= format("%,d", settings.limits.maxSteps)
+            dt.col-7 Seconds
+            dd.col-5.text-end= settings.maxSeconds
+            dt.col-7 Result bytes
+            dd.col-5.text-end= format("%,d", settings.limits.maxOutputBytes)
+            dt.col-7 Memory cells
+            dd.col-5.text-end= format("%,d", settings.limits.maxCells)
+            dt.col-7 Runs at once
+            dd.col-5.text-end.mb-0= settings.maxConcurrentRuns

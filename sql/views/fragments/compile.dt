@@ -1,0 +1,7 @@
+include fragments/diagnostics
+- if (result.succeeded)
+  .card
+    .card-header
+      h2.card-title Execution plan
+    .card-body
+      pre.sql-output.sql-code= result.listing

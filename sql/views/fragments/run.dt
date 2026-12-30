@@ -1,0 +1,44 @@
+include fragments/diagnostics
+- if (result.status != "compileError")
+  - import std.format : format;
+  - enum maxRows = 500;
+  .card
+    .card-header
+      h2.card-title Results
+      .card-actions.text-secondary #{format("%,d", result.steps)} steps, #{format("%.1f", result.milliseconds)} ms
+    - if (result.error.length || result.results.length == 0)
+      .card-body
+        - if (result.error.length)
+          .alert.alert-danger.mb-0(role="alert")
+            button.sql-line.me-2(type="button", data-line="#{result.errorLine}") Line #{result.errorLine}
+            |= result.error
+        - else
+          .text-secondary The script has no statements.
+    .list-group.list-group-flush
+      - foreach (item; result.results)
+        - if (!item.isTable)
+          .list-group-item.text-secondary= item.message
+        - else
+          .list-group-item.p-0
+            .table-responsive.sql-result
+              table.table.table-sm.card-table
+                thead
+                  tr
+                    - foreach (column; item.columns)
+                      th(title="#{column.type}", scope="col")= column.name
+                tbody
+                  - foreach (i, row; item.rows)
+                    - if (i == maxRows)
+                      - break;
+                    tr
+                      - foreach (cell; row)
+                        - if (cell.isNull)
+                          td.text-secondary
+                            em NULL
+                        - else
+                          td.sql-cell= cell.get
+            .px-3.py-2.text-secondary
+              - if (item.rows.length > maxRows)
+                | First #{maxRows} of #{format("%,d", item.rows.length)} rows
+              - else
+                |= item.rows.length == 1 ? "1 row" : format("%,d rows", item.rows.length)

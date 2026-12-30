@@ -1,0 +1,30 @@
+doctype html
+html(lang="en")
+  head
+    - import uim.compilers.sql.presentation.http.assets;
+    meta(charset="utf-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1")
+    meta(name="htmx-config", content='{"includeIndicatorStyles": false, "allowEval": false}')
+    block title
+    link(rel="icon", href="data:,")
+    link(rel="stylesheet", href="#{tablerCss}")
+    link(rel="stylesheet", href="#{appCss}")
+    script(src="#{htmxJs}", defer)
+    script(src="#{appJs}", defer)
+  body
+    .page
+      header.navbar.navbar-expand.d-print-none
+        .container-xl
+          a.navbar-brand(href="/") UIM SQL
+          - if (page.length)
+            nav.navbar-nav(aria-label="Main")
+              a.nav-link(href="/", class="#{page == \"playground\" ? \"active\" : \"\"}") Playground
+              a.nav-link(href="/programs", class="#{page == \"programs\" ? \"active\" : \"\"}") Scripts
+              a.nav-link(href="/status", class="#{page == \"status\" ? \"active\" : \"\"}") Status
+          - if (canLogout)
+            form.ms-auto(method="post", action="/logout")
+              button.btn.btn-sm(type="submit") Sign out
+      .page-wrapper
+        main.page-body
+          .container-xl
+            block content
