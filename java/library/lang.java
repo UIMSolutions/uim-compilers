@@ -14,7 +14,14 @@ public final class Class<T> {
   public native String getName();
   public native String getSimpleName();
   public native boolean isInstance(Object object);
-  native boolean isInterface();
+  public native boolean isInterface();
+  @SuppressWarnings("unchecked")
+  public T cast(Object object) {
+    if (object != null && !isInstance(object)) {
+      throw new ClassCastException("Cannot cast " + object.getClass().getName() + " to " + getName());
+    }
+    return (T) object;
+  }
   public String toString() { return (isInterface() ? "interface " : "class ") + getName(); }
 }
 
@@ -53,11 +60,11 @@ public final class String implements Comparable<String>, CharSequence {
   private String() {}
 
   // `new String(...)` calls one of these
-  static String create() { return copy(""); }
-  static String create(String text) { return copy(text); }
-  static String create(char[] characters) { return fromCharacters(characters, 0, characters.length); }
-  static String create(char[] characters, int offset, int count) { return fromCharacters(characters, offset, count); }
-  static String create(StringBuilder builder) { return builder.toString(); }
+  public static String $create() { return copy(""); }
+  public static String $create(String text) { return copy(text); }
+  public static String $create(char[] characters) { return fromCharacters(characters, 0, characters.length); }
+  public static String $create(char[] characters, int offset, int count) { return fromCharacters(characters, offset, count); }
+  public static String $create(StringBuilder builder) { return builder.toString(); }
 
   private static native String copy(String text);
   private static native String fromCharacters(char[] characters, int offset, int count);
@@ -237,7 +244,7 @@ public final class StringBuilder implements CharSequence, Comparable<StringBuild
 
   private void checkOffset(int offset) {
     if (offset < 0 || offset > length()) {
-      throw new StringIndexOutOfBoundsException("offset " + offset + ", length " + length());
+      throw new StringIndexOutOfBoundsException("Range [" + offset + ", " + length() + ") out of bounds for length " + length());
     }
   }
   public StringBuilder insert(int offset, Object value) { return insert(offset, String.valueOf(value)); }
@@ -257,14 +264,14 @@ public final class StringBuilder implements CharSequence, Comparable<StringBuild
       end = length;
     }
     if (start < 0 || start > end) {
-      throw new StringIndexOutOfBoundsException("start " + start + ", end " + end + ", length " + length);
+      throw new StringIndexOutOfBoundsException("Range [" + start + ", " + end + ") out of bounds for length " + length);
     }
     replaceRange(start, end, "");
     return this;
   }
   public StringBuilder deleteCharAt(int index) {
     if (index < 0 || index >= length()) {
-      throw new StringIndexOutOfBoundsException("index " + index + ",length " + length());
+      throw new StringIndexOutOfBoundsException("Index " + index + " out of bounds for length " + length());
     }
     replaceRange(index, index + 1, "");
     return this;
@@ -275,7 +282,7 @@ public final class StringBuilder implements CharSequence, Comparable<StringBuild
       end = length;
     }
     if (start < 0 || start > end) {
-      throw new StringIndexOutOfBoundsException("start " + start + ", end " + end + ", length " + length);
+      throw new StringIndexOutOfBoundsException("Range [" + start + ", " + end + ") out of bounds for length " + length);
     }
     replaceRange(start, end, text);
     return this;
@@ -447,7 +454,7 @@ public final class Integer extends Number implements Comparable<Integer> {
   public boolean equals(Object other) { return other instanceof Integer value && (int) value == (int) this; }
   public int compareTo(Integer other) { return compare(this, other); }
 
-  private static native long parse(String text, int radix, boolean isLong);
+  static native long parse(String text, int radix, boolean isLong);
   public static int parseInt(String text) { return (int) parse(text, 10, false); }
   public static int parseInt(String text, int radix) { return (int) parse(text, radix, false); }
   public static Integer valueOf(int value) { return value; }
@@ -622,7 +629,12 @@ public final class Math {
   public static int clamp(long value, int low, int high) { return (int) min(high, max(value, low)); }
   public static double clamp(double value, double low, double high) { return min(high, max(value, low)); }
   public static native double sqrt(double value);
-  public static native double cbrt(double value);
+  public static double cbrt(double value) {
+    double root = approximateCbrt(value);
+    // One more step of Newton's method for the last bit
+    return root == 0.0 || root - root != 0.0 ? root : root - (root * root * root - value) / (3 * root * root);
+  }
+  private static native double approximateCbrt(double value);
   public static native double pow(double base, double exponent);
   public static native double exp(double value);
   public static native double log(double value);
@@ -723,10 +735,10 @@ public abstract class Enum<E> implements Comparable<E> {
   public final int compareTo(E other) { return ordinal - ((Enum) other).ordinal; }
   public final boolean equals(Object other) { return this == other; }
   public final int hashCode() { return System.identityHashCode(this); }
-  public final Class<E> getDeclaringClass() { return (Class<E>) (Class) getClass(); }
+  public final native Class<E> getDeclaringClass();
 
   // Used by valueOf() of all enums
-  static <T> T find(T[] values, String name, String type) {
+  public static <T> T $find(T[] values, String name, String type) {
     if (name == null) {
       throw new NullPointerException("Name is null");
     }

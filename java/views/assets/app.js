@@ -17,7 +17,7 @@
       return;
     } else if (event.key === "Tab" && !event.shiftKey && !leaveOnTab) {
       event.preventDefault();
-      source.setRangeText("    ", source.selectionStart, source.selectionEnd, "end");
+      source.setRangeText("  ", source.selectionStart, source.selectionEnd, "end");
     }
     leaveOnTab = false;
   });

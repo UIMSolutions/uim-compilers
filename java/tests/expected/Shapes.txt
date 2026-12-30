@@ -1,0 +1,5 @@
+Triangle[base=3.0, height=1.0]        1.50
+Circle[radius=1.0]                    3.14
+Square of 2.0                         4.00
+Rectangle[width=2.0, height=3.0]      6.00
+Sides must be positive: 0.0 x 1.0

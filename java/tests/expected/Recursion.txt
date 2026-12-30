@@ -1,0 +1,5 @@
+so true
+so2
+[(this Collection)]
+so3
+eq

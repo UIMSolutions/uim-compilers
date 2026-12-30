@@ -34,7 +34,7 @@ block content
         .card.mb-3
           .card-header
             label.card-title(for="input") Input
-            .card-subtitle.ms-2 One line per input()
+            .card-subtitle.ms-2 Text for System.in
           .card-body
             textarea.form-control.java-code(id="input", name="input", rows="3", spellcheck="false")= "\n" ~ input
         div(id="result", aria-live="polite")

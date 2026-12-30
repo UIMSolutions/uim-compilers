@@ -1,0 +1,7 @@
+dog: **
+fox: **
+the: ****
+3 letters: and, dog, fox, the
+4 letters: away, lazy, over, runs
+5 letters: brown, jumps, quick
+6 letters: sleeps

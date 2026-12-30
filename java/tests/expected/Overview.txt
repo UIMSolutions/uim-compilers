@@ -1,0 +1,67 @@
+RED/0/red GREEN/1/g! BLUE/2/blue 2
+No enum constant Overview.Color.X
+ADD+13 class Overview$Op$1 class Overview$Op
+MUL*42 class Overview$Op$2 class Overview$Op
+Circle[radius=1.5] 7.0685834705770345 1073217536
+Square[side=2.0] 4.0 1073741824
+Rect[w=2.0, h=3.0] 6.0 524288
+Rect[w=1.0, h=1.0] -1.0 -33554432
+true false
+java.lang.IllegalArgumentException: negative: -1.0
+dog init 0
+Dog:Rex:Woof 1
+42 63
+9zz
+6765
+finally 0
+1
+caught k
+finally 1
+2
+body
+finally 2
+3
+7
+other 5big 50str 3other null
+open a
+open b
+in
+close b
+close a
+after java.lang.RuntimeException: x
+[[0, 0, 0, 0], [0, 0, 7, 0], [0, 0, 0, 0]]
+2[2, 3]
+{cat=1, dog=1, end=1, the=3}
+{k0=[0, 7, 14], k1=[1, 8, 15], k2=[2, 9, 16], k3=[3, 10, 17], k4=[4, 11, 18], k5=[5, 12, 19], k6=[6, 13]}
+[n1,n2,n3,n4,n5]
+{1=1, 2=2, 3=1}
+[16, 32, 64, 128, 256, 512]
+[Al, bob, dave, christine]
+ 4 2 0 2 1 0 0 0 0
+t
+w
+10
+2147483648 -2147483648 -56 B 120 2-2-22.5 2 8589934592 15 -4
+0.33333334 0.3333333333333333 1.0E10 100.0 1.0E-5 1.0E10 0.1 0.30000000149011613 0.10000000149011612 Infinity NaN 2147483647 -2 4.9E-324 3.4028235E38
+101
+d
+e
+15
+8
+nested
+7
+run 4
+e
+16[]
+3
+   42|ab   |003.1|ff|z|true|1,234,567|1.234568e+04|[1, 2]
+true false true
+Hello
+  "World" joined
+end
+arr
+0;1;2;
+3
+[0]
+1
+30911 99162322 1073217536 1231 994 96

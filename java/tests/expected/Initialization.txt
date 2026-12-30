@@ -1,0 +1,75 @@
+5
+A.static
+init A.X
+B.static
+init A.f
+A()
+A.show
+B.show 0
+init B.g
+B.block 3
+B(int) 3 3
+B()
+1
+[12, 2, 3]1
+12
+x y z 8
+deep7
+90ff2f3ff
+Initialization$MyEx: code7 7
+fin
+cce
+java.lang.NegativeArraySizeException: -1
+Index 3 out of bounds for length 3
+java.lang.ArithmeticException: / by zero
+Index 5 out of bounds for length 3
+Range [2, 1) out of bounds for length 3
+java.lang.ArrayStoreException: java.lang.Integer
+java.lang.NumberFormatException: For input string: "12x"
+java.lang.UnsupportedOperationException
+java.lang.IndexOutOfBoundsException: Index 4 out of bounds for length 1
+java.util.NoSuchElementException
+java.util.ConcurrentModificationException
+java.lang.RuntimeException: b
+qp
+a3 c1 d4 m6 x2 z5 6
+long
+long
+str
+double
+obj
+Integer
+ints
+long
+long
+ints
+2432902008176640000 -4249290049419214848
+121x1cy195b
+3s12
+nullxnull
+54
+268435455
+-1
+255 -8 671 truetrue
+1.0
+
+x
+b
+b
+98
+1099511627776 0 137438953472 -9223372036854775808 -2147483648 -2147483648 0
+-2147483624 aA41000.03.0
+0.30000000000000004 0.3 0.10000000000000003 -1.5 true false false1-0.03-22.02-35.01.41421356237309513.0-1.0-0.0
+1.0E16 1.23456789E8 0.001 9.999E-4 1.0E21 1.21 1.6777216E7 2.8E-45 2.0E-323 9.223372036854776E18 100.0 1.0E7 12345.67
+integer overflow
+integer overflow
+true
+1
+6
+135
+10,12,14,
+5/6
+good
+pos TWO dbl3.0 ch null! java.lang.Long arr1 list1 
+false
+[Iclass [Ljava.lang.String;StringString[][]

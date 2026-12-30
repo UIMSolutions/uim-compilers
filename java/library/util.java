@@ -398,7 +398,10 @@ class ImmutableList<E> extends AbstractList<E> {
   public int size() { return items.length; }
   public E get(int index) {
     if (index < 0 || index >= items.length) {
-      throw new ArrayIndexOutOfBoundsException("Index " + index + " out of bounds for length " + items.length);
+      // The original has a special class for up to two elements
+      throw items.length > 0 && items.length < 3
+        ? new IndexOutOfBoundsException("Index: " + index + " Size: " + items.length)
+        : new ArrayIndexOutOfBoundsException("Index " + index + " out of bounds for length " + items.length);
     }
     return items[index];
   }
@@ -2830,7 +2833,7 @@ public final class Scanner implements AutoCloseable {
 
   public Scanner(InputStream stream) { this.stream = stream; }
   public Scanner(String text) {
-    line = text;
+    line = text.isEmpty() ? null : text;
     isFinished = true;
   }
 
@@ -2923,7 +2926,7 @@ public final class Scanner implements AutoCloseable {
       find(true);
       return result;
     } catch (NumberFormatException error) {
-      throw new InputMismatchException(error.getMessage());
+      throw text.matches("[+-]?\\d+") ? new InputMismatchException(error.getMessage()) : new InputMismatchException();
     }
   }
   public long nextLong() {
@@ -2933,7 +2936,7 @@ public final class Scanner implements AutoCloseable {
       find(true);
       return result;
     } catch (NumberFormatException error) {
-      throw new InputMismatchException(error.getMessage());
+      throw text.matches("[+-]?\\d+") ? new InputMismatchException(error.getMessage()) : new InputMismatchException();
     }
   }
   public double nextDouble() {
@@ -2943,7 +2946,7 @@ public final class Scanner implements AutoCloseable {
       find(true);
       return result;
     } catch (NumberFormatException error) {
-      throw new InputMismatchException(error.getMessage());
+      throw text.matches("[+-]?\\d+") ? new InputMismatchException(error.getMessage()) : new InputMismatchException();
     }
   }
   public boolean nextBoolean() {

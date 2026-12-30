@@ -11,6 +11,9 @@ targetName "uim-compilers-java"
 targetType "library"
 targetPath "build"
 
+// The compiler embeds the Java library, which is written in Java itself
+stringImportPaths "library"
+
 // Configurations
 // The libraries have no dependencies. JavaApp and JavaServer enable the code for the applications.
 configuration "default" {
@@ -42,7 +45,7 @@ configuration "verbose" {
 	versions "show_module" "show_test" "show_init" "show_function"
 }
 
-// dub run --config=cli -- run data/examples/hello.py
+// dub run --config=cli -- run data/examples/Hello.java
 configuration "cli" {
 	targetType "executable"
 	targetName "uim-java"

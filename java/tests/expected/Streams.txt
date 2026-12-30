@@ -1,0 +1,46 @@
+[Ann, Cid, Eve]
+[Dee, Bob, Ann, Cid, Eve]
+{Bern=[P[name=Dee, age=25, city=Bern]], Oslo=[P[name=Bob, age=25, city=Oslo], P[name=Eve, age=41, city=Oslo]], Rome=[P[name=Ann, age=30, city=Rome], P[name=Cid, age=35, city=Rome]]}
+{Bern=25.0, Oslo=33.0, Rome=32.5}
+{Bern=Dee, Oslo=Bob/Eve, Rome=Ann/Cid}
+{false=3, true=2}
+{Ann=30, Bob=25, Dee=25, Eve=41, Cid=35}
+{Rome=65, Oslo=66, Bern=25}
+IntSummaryStatistics{count=5, sum=156, min=25, average=31.200000, max=41}
+31.2 156.0156P[name=Eve, age=41, city=Oslo]
+[0, 9, 36, 81, 144, 225, 324] [1, 2, 3]18120
+[a, b, c] true[5, 3, 1]zzz2h-e-l-l-o
+<2><3>3
+[0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+2r
+2 falseOptional[v]wOptional.emptyOptionalInt.empty
+Pair[first=k, second=2.5] 0
+[#1, #2, #3][1, 2]
+12 117
+9
+false
+UP
+true 105840
+{MON=2, SUN=1} [SAT, SUN]1
+5
+0 10 20 
+[3, 9, 15, 21, 27]
+[15, 21, 27] 1true[21, 27]
+[27, 21, 15]2715
+[21, 27, 15]
+[15, 27, 21]
+[ab, ab, ab]2
+[3, 2, 1]2
+[2, 5, 8]1-3true31876[2, 5, 8, 0, 0][5, 8][2, 5, 8]
+[7, 7, 7, 7]
+[[1], [2, 3]]true
+212
+[1, 3, 2, 5, 9, 8]
+[1, 5, 2, 8, 9]
+12589
+[18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0, -1, -2, -3, -4, -5, -6, -7, -8, -9, -10, -11, -12, -13, -14, -15, -16, -17, -18] 18-18
+[banana, date, apple, cherry, fig, grape, elderberry]
+[date, fig] true
+[0, 1953, 868, 2821, 1736, 651, 2604, 1519, 434, 2387, 1302, 217, 2170, 1085, 3038]
+10 15null0=v045{0=v0, 5=v5, 10=v10}{40=v40, 45=v45}{45=v45, 40=v40, 35=v35, 30=v30, 25=v25, 20=v20, 15=v15, 10=v10, 5=v5, 0=v0}
+{5=v5, 15=v15, 25=v25, 35=v35, 45=v45}

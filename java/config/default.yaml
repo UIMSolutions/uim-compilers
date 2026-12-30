@@ -20,10 +20,10 @@ storage:
 
 # Limits of a single program run
 limits:
-  steps: 50000000
+  steps: 400000000
   seconds: 10
   outputBytes: 1048576
-  cells: 2000000
+  cells: 4000000
   concurrentRuns: 8
 
 logging:

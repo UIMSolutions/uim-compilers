@@ -1,0 +1,17 @@
+be to not or be to 6
+empty stack
+9 65 null
+19900
+2.0 1.0
+4.0 3.0
+true 2.5 4681
+5
+12 7
+[abc, acb, bac, bca, cab, cba]
+[-2, 1, 3, 5, 5, 9]
+ol,dim,ih
+101
+6774539739450328691 5e03fffffeb44673 -1598572148
+1056 80 k-564464
+fall through
+int+1 str3 num3 chr99 null! arr1 num5 java.lang.Boolean 

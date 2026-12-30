@@ -11,6 +11,7 @@ import vibe.http.client;
 import vibe.http.server;
 import vibe.stream.operations : readAllUTF8;
 import uim.compilers.java;
+import uim.compilers.java.domain.tests.runner : program;
 import uim.compilers.java.presentation.http.server : createHandler;
 
 private struct Reply {
@@ -93,22 +94,22 @@ private void withServer(Settings settings, void delegate(TestServer) test) {
 unittest {
   withServer(Settings.init, (server) {
     auto reply = server.send(HTTPMethod.POST, "/api/v1/run",
-      Json(["source": Json("a = int(input('? '))\nprint(a * 2)"), "input": Json("21")]));
+      Json(["source": Json(program("System.out.print(\"? \"); System.out.println(new java.util.Scanner(System.in).nextInt() * 2);")), "input": Json("21")]));
     assert(reply.status == 200, reply.text);
     assert(reply.json["status"].get!string == "completed");
     assert(reply.json["output"].get!string == "? 21\n42\n");
 
-    reply = server.send(HTTPMethod.POST, "/api/v1/run", Json(["source": Json("print(1)\nprint(1 / 0)")]));
+    reply = server.send(HTTPMethod.POST, "/api/v1/run", Json(["source": Json(program("System.out.println(1);\nSystem.out.println(1 / args.length);"))]));
     assert(reply.json["status"].get!string == "runtimeError" && reply.json["errorLine"].get!int == 2);
     assert(reply.json["output"].get!string == "1\n");
 
-    reply = server.send(HTTPMethod.POST, "/api/v1/compile", Json(["source": Json("print())")]));
+    reply = server.send(HTTPMethod.POST, "/api/v1/compile", Json(["source": Json(program("int x = ;"))]));
     assert(!reply.json["succeeded"].get!bool && reply.json["diagnostics"].length == 1);
     assert(server.send(HTTPMethod.POST, "/api/v1/run", Json(["input": Json("x")])).status == 400);
-    assert(server.send(HTTPMethod.POST, "/api/v1/run", Json(["source": Json("#".replicate(300_000))])).status == 400);
+    assert(server.send(HTTPMethod.POST, "/api/v1/run", Json(["source": Json(" ".replicate(300_000))])).status == 400);
 
     reply = server.send(HTTPMethod.PUT, "/api/v1/programs/demo",
-      Json(["source": Json("print('hi')"), "title": Json("Demo")]));
+      Json(["source": Json(program("System.out.println(\"hi\");")), "title": Json("Demo")]));
     assert(reply.status == 200 && reply.json["revision"].get!int == 1, reply.text);
     assert(server.send(HTTPMethod.PUT, "/api/v1/programs/Bad.Id", Json(["source": Json("")])).status == 400);
     assert(server.send(HTTPMethod.GET, "/api/v1/programs").json.length == 1);
@@ -137,7 +138,7 @@ unittest {
     // Program output and names are escaped
     enum attack = "<script>alert(1)</script>";
     auto reply = server.send(HTTPMethod.POST, "/ui/run", Json.undefined, null,
-      ["source": "print('" ~ attack ~ "')", "input": ""]);
+      ["source": program("System.out.println(\"" ~ attack ~ "\");"), "input": ""]);
     assert(reply.text.canFind("&lt;script&gt;") && !reply.text.canFind(attack), reply.text);
     reply = server.send(HTTPMethod.POST, "/ui/programs", Json.undefined, null,
       ["id": "x", "title": "\"" ~ attack, "source": "\n</textarea>" ~ attack]);
@@ -146,19 +147,47 @@ unittest {
     assert(!server.send(HTTPMethod.GET, "/?program=x").text.canFind(attack));
 
     // The editor shows exactly the stored text, without added whitespace
-    server.container.programs.save("exact", null, "\n  # x\n");
+    server.container.programs.save("exact", null, "\n  // x\n");
     reply = server.send(HTTPMethod.GET, "/?program=exact");
-    assert(reply.text.canFind(">&#10;&#10;  # x&#10;</textarea>"), reply.text);
+    assert(reply.text.canFind(">&#10;&#10;  // x&#10;</textarea>"), reply.text);
 
-    reply = server.send(HTTPMethod.POST, "/ui/compile", Json.undefined, null, ["source": "print(x)"]);
-    assert(reply.text.canFind("is not defined") && reply.text.canFind("loadGlobal"), reply.text);
+    reply = server.send(HTTPMethod.POST, "/ui/compile", Json.undefined, null, ["source": program("undefined = 1;")]);
+    assert(reply.text.canFind("Unknown variable") && reply.text.canFind("undefined"), reply.text);
+    reply = server.send(HTTPMethod.POST, "/ui/compile", Json.undefined, null, ["source": program("args = null;")]);
+    assert(reply.text.canFind("Bytecode"), reply.text);
 
     // Other sites must not use the browser of the user
     reply = server.send(HTTPMethod.POST, "/ui/run", Json.undefined, ["Origin": "http://evil.example"],
-      ["source": "print(1)"]);
+      ["source": program("System.out.println(1);")]);
     assert(reply.status == 403);
     assert(server.send(HTTPMethod.POST, "/ui/run", Json.undefined, ["Origin": server.base],
-        ["source": "print(1)"]).status == 200);
+        ["source": program("System.out.println(1);")]).status == 200);
+  });
+}
+
+// Nested programs do not overflow the small stack of a request
+unittest {
+  withServer(Settings.init, (server) {
+    enum call = "System.out.println(";
+    string[] programs = [
+      program("int x = " ~ "(".replicate(5000) ~ "1" ~ ")".replicate(5000) ~ ";"),
+      program("{".replicate(5000) ~ "}".replicate(5000)),
+      program("int[]" ~ "[]".replicate(5000) ~ " x;"),
+      program("java.util.List" ~ "<java.util.List".replicate(3000) ~ ">".replicate(3000) ~ " x;"),
+      program(call ~ "-".replicate(1) ~ "- ".replicate(5000) ~ "1);"),
+      program(call ~ "1" ~ " + args.length".replicate(10_000) ~ ");"),
+      program("StringBuilder s = new StringBuilder(); s" ~ ".append(1)".replicate(10_000) ~ ";"),
+      program("Object o = " ~ "(Runnable) () -> { Object o = ".replicate(500) ~ "null" ~ "; }".replicate(500) ~ ";"),
+      program("if (args == null) ; " ~ "else if (args == null) ; ".replicate(5000)),
+      program("f();", "static void f() { f(); }"),
+      program("java.util.List<Object> l = new java.util.ArrayList<>(); l.add(l); l.add(1); " ~ call ~ "l.hashCode());"),
+      program(call ~ "\"a\".repeat(100000).matches(\"(a|b)*c\"));"),
+    ];
+    foreach (i, source; programs) {
+      const reply = server.send(HTTPMethod.POST, "/api/v1/run", Json(["source": Json(source)]));
+      assert(reply.status == 200, i.to!string ~ ": " ~ reply.text);
+    }
+    assert(server.send(HTTPMethod.GET, "/health").status == 200);
   });
 }
 
@@ -194,7 +223,7 @@ unittest {
     Reply slow;
     auto task = runTask(() nothrow {
       try {
-        slow = server.send(HTTPMethod.POST, "/api/v1/run", Json(["source": Json("while True: pass")]));
+        slow = server.send(HTTPMethod.POST, "/api/v1/run", Json(["source": Json(program("while (true) ;"))]));
       } catch (Exception) {
       }
     });
@@ -204,10 +233,10 @@ unittest {
     sleep(200.msecs);
     assert(server.send(HTTPMethod.GET, "/health").status == 200);
     assert(slow.status == 0, "health check was blocked");
-    assert(server.send(HTTPMethod.POST, "/api/v1/run", Json(["source": Json("print(1)")])).status == 503);
+    assert(server.send(HTTPMethod.POST, "/api/v1/run", Json(["source": Json(program("System.out.println(1);"))])).status == 503);
     task.join();
     assert(slow.json["status"].get!string == "limitExceeded", slow.text);
     assert(slow.json["error"].get!string.canFind("too long"));
-    assert(server.send(HTTPMethod.POST, "/api/v1/run", Json(["source": Json("print(1)")])).status == 200);
+    assert(server.send(HTTPMethod.POST, "/api/v1/run", Json(["source": Json(program("System.out.println(1);"))])).status == 200);
   });
 }

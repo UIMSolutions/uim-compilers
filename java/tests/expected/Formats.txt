@@ -1,0 +1,90 @@
+[1     2 3    | 00004 +5 6,000,000 (7)  8]
+[a          b c         | de UP]
+[1.500000 3 3.142       4.00 5.00      | -000006.00 +7.0 1,234,567.89]
+[1.234568e+04 1.20e-04 1.000000E+00 0.000100000 1.23e+05 1.00000e+10]
+[ff FF 10 ffffffff 0x10 d01]
+[a B true FALSE 
+%]
+[y x x]
+%d -> d != java.lang.String
+%d -> Format specifier '%d'
+%q -> Conversion = 'q'
+[0.13]
+[0.14]
+[0.3]
+[0.4]
+[1]
+[2]
+[null]
+[NaN]
+[Infinity]
+[ffffffffffffff01]
+[ff]
+[    x|y    |]
+[true false]
+[0003.142]
+[0.100000000000000]
+[0.10000000000000000000]
+[[1] 0]
+[ 1.235e+04|]
+[true    |]
+[50%]
+[-1,234]
+[1.0]
+[1.01]
+[1000000000000000.0]
+[100000000000000000000.000000]
+[ 99.5%]
+[-05]
+[1.0E-5]
+[Hello, World][Hello, World][Hello, World  ][  Hello, World]false16
+4 88-1truetruetrueHeLLo, WorLdHeo, WordHELLO, WORLDhello, worldoWorldHelloHello, World!-4-21true-505841268abababa-bx/ytrueH*ll*, W*rldWorld Hellofalse
+[a, b, , c][a, ,, b, ,, ,, c, ,, ,][a,b,,c,,][a, b, , c, , ][a, b,,c,,][a,b,,c,,]
+[][][][][][]
+[, a][,, a][,a][, a][, a][,a]
+[abc][a, b, c][abc][abc][abc][abc]
+[a1b22c][a, 1, b, 2, 2, c][a, b, c][a1b22c][a1b22c][a1b22c]
+[ lead ing  ][ , l, e, a, d,  , i, n, g,  ,  ][ lead ing  ][ lead ing  ][ lead ing  ][lead, ing]
+[a, b, c]TestSTRASSEäöü22128512
+[a, b, c]-15 items65hiyotruefalsetruetrue
+XYhlo1c2.5truenull 183hlluneurt5.2c1olhYX
+llu|-1false
+Range [99, 3) out of bounds for length 3
+Index 9 out of bounds for length 3
+Index 9 out of bounds for length 3
+1010ffffffff10ff-127-18-2147483648643132147483647-2147483648123456789012101642-1-142949672952
+1501.51.0E100true1.7976931348623157E3083.4028235E3846071824188000174081065353216-2147483648
+For input string: ""
+For input string: "x"
+For input string: "2147483648"
+For input string: "-"
+5
+For input string: "1 "
+Cannot parse null string
+empty String
+For input string: "x"
+For input string: "1e"
+NaN
+-Infinity
+1.0
+truetruefalsetruetrueQ7qz2truetrueb15
+1553932502 80 59 -1528963862231680626 0.03767297158354166 false -1.223411937180115 0.44807762 6 -0.6979609783968826
+-5409265655708840617
+1.0class java.lang.Floatfalsetruefalsefalse
+{}{a, b}6
+12abc3.5[][rest of line]falsetruefalse
+tjava.lang.Errorjava.lang.RuntimeException: in
+truedde131
+a-1
+c1ok
+nullnull
+284945
+1305621833
+Integer1 Long1 Double1072693248 Float1065353216 Character99 Byte1 Short2 Boolean1231 
+4 1truenulld
+{a=1, c=3}
+{c=3}
+{c=300} [c][300]
+k=2{a=2, b=1}
+zy+x
+185 -1879048192 -1879048192 -8070450532247928832 -24 3 15
